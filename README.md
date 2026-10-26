@@ -6,7 +6,7 @@ SZR lattice model with zombie movement, implemented in Julia with Agents.jl
 
 ## Setup
 
-    git@github.com:gard-projects/ZomPerc.jl.git
+    git clone git@github.com:gard-projects/ZomPerc.jl.git
     cd ZomPerc.jl
     julia --project=. -e 'using Pkg; Pkg.instantiate()'
 
