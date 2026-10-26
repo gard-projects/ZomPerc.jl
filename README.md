@@ -1,12 +1,12 @@
 # ZomPerc
 
-Zombie Percolation Threshold: estimating the critical threshold αc of a stochastic
+Zombie Percolation Threshold: estimating the critical threshold $\alpha_c$ of a stochastic
 SZR lattice model with zombie movement, implemented in Julia with Agents.jl
 (IKT467, University of Agder).
 
 ## Setup
 
-    git clone git@github.com:gardgundersen44/ZomPerc.jl.git
+    git@github.com:gard-projects/ZomPerc.jl.git
     cd ZomPerc.jl
     julia --project=. -e 'using Pkg; Pkg.instantiate()'
 
