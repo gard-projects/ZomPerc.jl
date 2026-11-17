@@ -6,3 +6,9 @@ scratch/
 *.png
 !docs/**/*.png
 .DS_Store
+
+# Source papers (copyright): kept locally, never committed
+docs/papers/
+
+# Local Claude Code skills/settings (grill-me): kept locally, never committed
+.claude/

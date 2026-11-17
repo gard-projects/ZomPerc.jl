@@ -17,12 +17,80 @@ of what changes you have made during the implementation phase".
 
 | # | What changed | Assignment reference | Why | Decided by |
 |---|---|---|---|---|
-| | | | | |
+| D1 | `EventQueueABM` used without its propensity-based auto-generation; Next-Reaction (Gibson–Bruck, one clock per agent, rescaling on rate change) implemented on top of its queue with lazy deletion of out-of-date events. Agent gains a "pending event time" field (not in A5 Fig. 2). | A3 §2, §2.2; A4 §3.1; A5 §1.2, Fig. 2 | Agents.jl 7.1.0 cannot cancel or update queued events, and auto-generated events freeze rates at scheduling time, so the default would not be an exact sample. Thinning (≈ 95–99 % null firings) and an own scheduler (drops the A3 tool choice) were rejected. | Gard |
+| D2 | Seed index j runs over (β, α) pairs jointly; each sweep has its own base seed. | A3 §1.3, A4 §3.3 | A3's formula left j ambiguous; joint indexing is needed for "every replication is unique". | Gard |
+| D3 | Max cluster size measured every τ in explore mode, every K events (+ end) in batch mode. | A2 §4.2, A3 Table 1 | End-only measurement gives 0 for contained runs; time-based sampling depends on absolute rates and biases comparisons across β. | Gard |
+| D4 | Invariant 2 checked locally (touched cells) after every event and fully at the end of each replication; Criterion 5 checked after the sweep. | A2 §5.1 (Inv. 2 "structural, no runtime check"), A4 §1, §3.2 | Full O(N²) check after every event is too slow for sweeps; induction from a consistent initial state makes the local check sufficient. | Gard |
+| D5 | Exploratory output folder named `results/explore/`. | A2 §2, A3 §3.1 | Matches `mode = "explore"`; no model change. | Gard |
+| D6 | An `InvariantViolation` aborts the whole sweep and logs the seed. | A2 §5.1 (Inv. 4), A3 §3.2 | A violation is a bug; other rows from the same code are not trusted. | Gard |
+| D7 | Minimal serial α-scan added before batch mode, to place the critical scenario. | A2 §3.3 | The critical α must be known before the Phase 4 demo. | Gard |
+| D9 | Static-lattice validation (µ = 0, large ν → Alemi's α_c) dropped from the main plan; optional static-limit wrapping check only if time allows. Alemi's α_c is a reference, not a target. | A3 §3.3; A4 §3.2, §3.3 | A4 forbids µ = 0 (span would rarely be reached), and Alemi et al. define α_c differently (power-law outbreak-size distribution, §IV Fig. 7). | Gard |
+| D10 | Reference value corrected to α_c = 0.43734613(57). | A4 §3.3 | A4 quoted 0.437344654(21), which does not match the paper (§IV, Fig. 7). | Gard |
+| D11 | Agent gains `t_next`, `rate`, `t_created` (implementation attributes). | A5 Fig. 2 | Needed by the Next-Reaction scheduler (D1) and the latent-period check (A4 §1). | Gard |
+| D12 | GIF rendered with CairoMakie from stored snapshots; `abmvideo` not used. | A3 §2.1 vs A3 Table 1 | `abmvideo` steps in fixed `dt` chunks, does not stop at the terminal state, and would need a second run. | Gard |
+| D13 | Rate-scaling check done twice: exact same-seed unit test and statistical different-seed check. | A4 §3.3 | Same seeds give an exact identity test; different seeds give the statistical evidence A4 describes. | Gard |
+| D14 | Own event loop (`step!(model)` per event + `abmqueue` peek) instead of Agents.jl `run!` for data collection, in both modes. | A3 §3.1, A3 Table 1 | `run!` advances an `EventQueueABM` in fixed `dt` chunks: termination detected late, snapshot times drift, no exact every-K-events sampling, and it would split explore and batch into two code paths. | Gard |
+| D15 | Scenario seeds: first seed in order matching the A2 trace (criteria fixed in advance); report skipped seeds and the probability of the outcome/trace at that α relative to α_c. | A2 §3, A1 §6 | Show the defined scenarios without cherry-picking, and show how typical each run is. | Gard |
+| D16 | Explore configs take α (`alpha`) instead of κ; κ = α·β derived, as in sweep configs. | A3 §2.1 | Scenarios are defined by α relative to α_c; one input convention for both modes; the model still runs on the rates β, κ, µ, ν. | Gard |
+| D8 | `scripts/demo.jl`, `scripts/scan.jl`, `scripts/analyse.jl` added next to `run.jl`; a sweep runs its analysis automatically. | A3 §2.1 | One-command demo and reproducible figures from a run folder. | Gard |
 
 Also note any difference between the code and the Assignment 5 class diagram or the
 Assignment 4 state diagram (for example an extra agent attribute needed by the
 scheduler), so the diagrams can be updated for the report's "Structure and Behaviour"
 section.
+
+### Diagram updates (D11, decided by Gard 2026-11-17)
+
+Apply to the A5 Appendix A diagrams for the report's "Structure and Behaviour" section.
+Values below use the A5 fixture parameters β = 1.0, κ = 0.5, µ = 25.0, ν = 1.0.
+
+**Fig. 2 (class diagram)**
+- Agent: add `t_next : Real` (absolute time of its one valid pending event; ∞ when
+  parked), `rate : Real {rate ≥ 0}` (rate of that pending event),
+  `t_created : Real {t_created ≥ 0}` (bite time; 0 for the initial zombie).
+- Lattice: add `nBites, nKills, nMoves, nConversions : Integer {≥ 0}`.
+- Association Lattice ◆— Agent: name the agent-side role `lattice` (needed for the OCL
+  below to reach the parameters via `self.lattice.env`).
+- OCL additions:
+
+```
+context Agent inv RateExposed:
+  self.mode = Mode::E implies self.rate = self.lattice.env.ν
+context Agent inv RateZombie:
+  self.mode = Mode::Z implies self.rate =
+    (self.lattice.env.β + self.lattice.env.κ) * nS(self.position)
+    + (if nR(self.position) > 0 then self.lattice.env.µ else 0 endif)
+context Agent inv Pending:
+  (self.rate > 0 implies self.t_next >= self.lattice.t) and
+  (self.rate = 0 implies self.t_next = ∞)          -- parked (Blocked)
+context Agent inv Created:
+  self.t_created <= self.lattice.t
+context Lattice inv TotalRate:
+  self.Λ = self.agents->collect(rate)->sum()
+context Lattice inv Counters:
+  self.S = self.N * self.N - 1 - self.nBites and
+  self.E = self.nBites - self.nConversions and
+  self.Z = 1 + self.nConversions - self.nKills and
+  self.R = self.nKills
+```
+(`nS(x)`, `nR(x)` = number of susceptible / vacant von Neumann neighbours of x, as in
+A4 Table 1.)
+
+**Fig. 1 (initial state, N = 3)**: lattice `nBites = nKills = nMoves = nConversions = 0`;
+z1: `rate = 6.0` (= (β+κ)·4), `t_next = 0.2` (the first waiting time used in the A5
+text), `t_created = 0.0`. Check: Λ = Σ rate = 6.0.
+
+**Fig. 3 (contained, t = 4.73)**: no agents; lattice `nBites = 1, nConversions = 1,
+nKills = 2, nMoves = 0` (matches the caption: (2,2) bit (1,2), it converted, both
+killed). Check: R = nKills = 2, S = 9 − 1 − 1 = 7.
+
+**Fig. 4 (spanning, t = 12.4)**: lattice `nBites = 8, nConversions = 7, nKills = 2`,
+`nMoves` any value ≥ 0 (moves change no counts; e.g. 0). Agents (rate, t_next):
+z1 (1,2) 25.0; z2 (1,3) 25.0; z3 (2,1) 25.0; z4 (2,2) 0.0, t_next = ∞ (Blocked);
+z5 (2,3) 25.0; z6 (3,1) 25.0; e1 (3,2) 1.0. Each finite t_next is some value > 12.4;
+t_created ≤ 12.4 for all, and t_created < conversion time for z2..z6 (z1 or whichever
+is the initial zombie has t_created = 0). Check: Λ = 5·25 + 1 = 126.0,
+S = 9 − 1 − 8 = 0, E = 8 − 7 = 1, Z = 1 + 7 − 2 = 6, R = 2.
 
 ## 2. Language / tool (report §2 "Language")
 
@@ -32,6 +100,30 @@ and why.
 ### Experience with the tool
 Pain points, surprises, things that worked well, API limitations found (Phase 0 findings
 go here), performance observations, ideas for improvement.
+
+**Phase 0 findings (2026-11-17, Agents.jl 7.1.0, Julia 1.13.3; read from the installed
+source `src/core/model_event_queue.jl`, `src/simulations/step_eventqueue.jl`,
+`src/simulations/collect.jl`, `src/spaces/grid_single.jl`):**
+- The `EventQueueABM` queue is a binary heap of `(agent id, event index) ⇒ time`. There
+  is no API to cancel or update a queued event. Events of removed agents are skipped
+  when popped (`process_event!` checks that the agent still exists).
+- With the default auto-generation, `add_event!(agent, model)` evaluates the
+  propensities once, picks one event and draws its time from them; the time is never
+  corrected afterwards. For our model, where a zombie's rates change with its
+  neighbourhood, this is not an exact sample → D1 (Next-Reaction on top of the queue,
+  with lazy deletion and Gibson–Bruck rescaling).
+- `add_event!(agent, event_idx, Δt, model)` schedules a given event at a given delay,
+  and `abmtime(model)` is readable inside an action, which is what makes D1 possible.
+- `step!(model)` processes exactly one event; `step!(model, t::Real)` stops exactly at
+  t0 + t; `step!(model, f)` checks `f(model, t)` after every event.
+- `run!` advances an `EventQueueABM` in fixed `dt` chunks (default 0.01) and checks the
+  stop condition and `when` only between chunks; `abmvideo` also steps by `dt` → D12,
+  D14 (own loop and own GIF rendering).
+- `GridSpaceSingle` defaults to `metric = :chebyshev` (8 neighbours); `:manhattan` is
+  supported, as A3 §2.2 anticipated. Still to verify by test (Phase 2): exactly the 4
+  von Neumann neighbours with periodic wrap at the lattice edge.
+- The documentation calls the default timing "Gillespie"-like, but it is not exact once
+  rates depend on the neighbourhood; this is easy to miss without reading the source.
 
 ## 3. Non-obvious code (report §4 "Implementation")
 

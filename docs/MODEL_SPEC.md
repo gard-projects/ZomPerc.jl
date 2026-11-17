@@ -142,7 +142,7 @@ work per event is O(1) in N.
   Rates of a zombie change whenever a neighbour cell changes (Table 3 above), so pending
   events must be corrected for those changes.
 
-**OPEN (D1) — event-scheduling mechanism.** Agents.jl's `EventQueueABM` (by default)
+**DECIDED (D1, see DECISIONS.md: option C with Gibson–Bruck rescaling) — event-scheduling mechanism.** Original options, kept for reference: Agents.jl's `EventQueueABM` (by default)
 draws each agent's next event from its propensities at scheduling time and, as far as
 we know, offers no way to cancel or update a queued event (events of removed agents are
 skipped). Rates frozen at scheduling time would make the simulation inexact. Candidate
@@ -204,7 +204,7 @@ Level 3 — legality of every change:
 Any violation throws `InvariantViolation` and stops the run; it signals a bug, not a rare
 outcome.
 
-**OPEN (D4) — cost of checks.** Level-3 checks are O(1) per event and should always be on.
+**DECIDED (D4, see DECISIONS.md) — cost of checks.** Original proposal: Level-3 checks are O(1) per event and should always be on.
 The full Level-2 consistency sweep is O(N²) and infeasible after every event in large
 sweeps. Proposed: the counters-based Level-2 checks (counts, monotonicity) after every
 event; the full matrix–agent sweep in tests, at every snapshot, and at the end of each
@@ -217,7 +217,7 @@ A cluster is a connected component (von Neumann, periodic) of cells holding agen
 property computed from a snapshot of the lattice. Output per replication: maximum cluster
 size over the run.
 
-**OPEN (D3) — when clusters are measured in batch mode.** A full component search is
+**DECIDED (D3, see DECISIONS.md: every τ in explore, every K events + end in batch) — when clusters are measured.** Original options: A full component search is
 O(N²) and too expensive after every event. Options: (a) compute at a fixed
 simulated-time interval τ in both modes (max cluster size is then a lower bound on the
 true maximum, sampled at resolution τ); (b) compute only at the end of the run; (c) other
@@ -262,7 +262,8 @@ and the regime classification of Table 1.
 
 ### 9.3 Reference value
 
-Alemi et al. report α_c = 0.437344654(21) for the 2D static lattice. Reference point
+Alemi et al. report α_c = 0.43734613(57) for the 2D static lattice (§IV, Fig. 7; A4
+§3.3 quoted it wrongly as 0.437344654(21), see D10). Reference point
 only, **not** a verification target: our model adds movement and an exposed state, uses a
 finite lattice, and defines α_c via the span crossing (A4 §3.3).
 
@@ -281,7 +282,7 @@ The same replication code runs in both modes; only what is recorded differs.
 ```toml
 mode = "explore"
 beta = 1.0
-kappa = 0.5
+alpha = 0.5                  # κ = α·β is derived (D16)
 mu = 25.0
 nu = 1.0
 N = 100
@@ -314,7 +315,7 @@ record_diagnostics = false
 by field (§7 Level 1) before any simulation starts.
 
 **Seeds** (A3 §1.3): replication k at grid point j gets s_{j,k} = s0 + j·M + k.
-**OPEN (D2)**: j must index the (β, α) pairs jointly (e.g. j = (b−1)·n_α + (a−1)),
+**DECIDED (D2, see DECISIONS.md: joint (β, α) index, base seed per sweep)**: j must index the (β, α) pairs jointly (e.g. j = (b−1)·n_α + (a−1)),
 otherwise every β reuses the same seeds and the β curves are not independent. Confirm
 which is intended (common random numbers across β could also be a deliberate choice).
 
