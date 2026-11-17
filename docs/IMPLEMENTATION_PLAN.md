@@ -1,0 +1,152 @@
+# Implementation plan
+
+One phase at a time. At the end of each phase: run `Pkg.test()`, commit, update
+`docs/REPORT_NOTES.md`, `docs/AI_LOG.md` and `docs/TIME_LOG.md`, summarise for Gard, and
+wait for his go-ahead. "Spec" means `docs/MODEL_SPEC.md`.
+
+## Deadlines and schedule
+
+| Date | Deliverable |
+|---|---|
+| Fri 4 Dec 2026, 08:30 (upload by 18:00) | Exam Part 2: presentation (10–20 min + Q&A), must show the model in action |
+| Fri 11 Dec 2026, 18:00 | Exam Part 1: project report (max 10 pages, Wiseflow) |
+
+Hard requirement for both: a **running model** that can demonstrate **at least 50 % of
+the scenarios** described in the assignments (the three scenarios of Assignment 2:
+contained, spanning, critical). Aim for all three.
+
+Proposed schedule (Gard adjusts; record changes in `TIME_LOG.md`):
+
+| Dates | Work | Milestone |
+|---|---|---|
+| 17–19 Nov | Phase 0, decisions D1–D4, Phase 1 | design fixed |
+| 20–24 Nov | Phases 2–3 | exact replication engine with tests |
+| 25–27 Nov | Phase 4 (scenario demos and explore mode) | **demo-ready**: all three scenarios run |
+| 28 Nov–1 Dec | Phases 5–6 (statistical checks, batch mode) | verified model, sweeps possible |
+| 1–3 Dec | Phase 7 (analysis), pilot sweeps, N mini-experiment, slides | presentation 4 Dec |
+| 4–7 Dec | Phase 8: fine sweeps (≤ 24 h each), finite-size check | final data by 7 Dec |
+| 8–11 Dec | Report writing, figure polish | submit 11 Dec |
+
+The fine sweep must **start by 6 Dec** at the latest to leave time for the report. Phases
+4 and 5 are ordered so that the presentation never depends on the batch pipeline.
+
+## Phase 0 — Environment and API check (no model code yet)
+
+1. Check the Julia version; create the project environment; add the packages listed in
+   CLAUDE.md. Commit `Project.toml` and `Manifest.toml`.
+2. Read the installed Agents.jl docstrings for `EventQueueABM`, `AgentEvent`,
+   `add_event!`, `abmqueue`, `abmtime`, `step!` (EventQueueABM methods),
+   `autogenerate_on_add` / `autogenerate_after_action`, `remove_agent!`,
+   `GridSpaceSingle` (`periodic`, `metric`), `nearby_positions`, `move_agent!`.
+3. Answer in writing, with throwaway scripts in `scratch/` (gitignored) where needed:
+   - Can a queued event be cancelled or updated? What happens to queued events of a
+     removed agent?
+   - With auto-generation, are propensities frozen at scheduling time?
+   - Does `GridSpaceSingle(...; periodic = true, metric = :manhattan)` give exactly the 4
+     von Neumann neighbours with `nearby_positions(pos, model, 1)`, also at the boundary?
+   - Can `step!` run until a condition (terminal checks) and until a time (snapshots)?
+4. Present decision **D1** (spec §5) with the findings and a rough cost estimate for
+   option A's null firings. Also raise **D2, D3, D4**.
+
+Record the findings in `REPORT_NOTES.md` under "Experience with the tool". **Stop until
+Gard has decided D1–D4.**
+
+## Phase 1 — Package skeleton, types, configuration
+
+- Module; types `CellState` (S, R, O), `Mode` (E, Z), agent type, `Params`,
+  `InvariantViolation`.
+- TOML parsing for both modes into typed config structs; field-by-field validation
+  (spec §7 Level 1); α grid expansion; κ = α·β; seed function per D2.
+- `run.jl` with ArgParse (`--config`), dispatching on `mode`.
+
+Acceptance: tests for valid configs, every invalid field, grid expansion, seed formula,
+seed uniqueness across a whole sweep.
+
+## Phase 2 — Lattice, state matrix, rates
+
+- Neighbours with periodic wrap; N_S(x), N_R(x); regime classification (Table 1).
+- One function per event effect (Table 2), each checking precondition and legal
+  transition; counters S, E, Z, R kept incrementally; Λ from scratch (tests) and
+  incrementally if D1 needs it; consistency checks per D4.
+
+Acceptance: the four fixtures of spec §9.1 (Λ = 6.0, 5.5, 0.0, 126.0 and counts), all
+legal and illegal transitions, regime classification.
+
+## Phase 3 — Event engine and replication
+
+- Scheduler per D1, including the affected-agents logic of spec §4 Table 3.
+- `run_replication(params, seed; capture, diagnostics)` → result struct (outcome, t_end,
+  event counts, max cluster size, wall time). Terminal checks after every event; cut-offs.
+- Optional event trace (reproducibility tests, debugging).
+
+Acceptance: same seed ⇒ identical trace hash; termination on small lattices; fuzz test
+with the full consistency sweep after every event for N = 3..10 over many seeds.
+
+## Phase 4 — Explore mode and scenario demos (presentation-critical)
+
+- Clusters (spec §8) per D3, tested on the fixtures (spanning: [7]).
+- Snapshots every τ; CSV of counts and cluster sizes; state-count plot; GIF of the
+  lattice in four colours (S, E, Z, R) with a legend and the current t in the title.
+- Run folders, config copy, package versions (spec §13).
+- **Scenario configs** in `configs/scenarios/`, one per Assignment 2 scenario:
+  - `contained.toml` — α clearly above the threshold;
+  - `spanning.toml` — α clearly below;
+  - `critical.toml` — α near the threshold (use a rough estimate from a quick small
+    sweep; refine once the pilot sweep exists).
+  Each has a fixed seed, so the demo is reproducible. Seeds may be chosen so the run
+  shows the behaviour described in Assignment 2; record in `REPORT_NOTES.md` how they
+  were chosen (this is honest only if the report says so).
+- **Critical scenario demo** must also show the *signature* of criticality from
+  Assignment 2 §3.3: the same α with two seeds, one spanning and one contained, plus a
+  small batch (e.g. M = 100) giving p̂ ≈ 0.5.
+- `scripts/demo.jl` (or a `--scenario` flag) runs all three scenarios with one command
+  on a lattice small enough to finish in seconds (N ≈ 50–100). Test it after a fresh
+  Julia start and report the time including compilation; if it is too slow for a live
+  demo, propose precompilation (e.g. a PrecompileTools workload) and pre-rendered GIFs
+  as a fallback.
+- For each scenario, write in `REPORT_NOTES.md` a short **expectation vs result** entry:
+  what Assignment 2 predicted (trigger, processing, output) and what the run showed,
+  with the figure/GIF paths.
+
+Acceptance: all three scenarios produce their outputs with one command; Gard has seen
+the GIFs and agrees they match (or explains) the Assignment 2 descriptions.
+
+## Phase 5 — Statistical verification
+
+Tests from spec §9.2 items 1–4 with modest sample sizes so the suite stays under a few
+minutes; heavier versions behind `ZOMPERC_LONG_TESTS=1`. Write observed vs expected
+values with their SE to `results/setup/verification/` and summarise them in
+`REPORT_NOTES.md` under "Evidence of correctness" (a table the report can reuse).
+
+Acceptance: all checks within ≈ 2 SE; Gard has seen the numbers.
+
+## Phase 6 — Batch mode
+
+- Threaded execution over (j, k), per-replication models and RNGs.
+- Append-per-replication CSV with a lock; resume by skipping recorded (j, k).
+- Per-(β, α) summary (p̂, SE, cut-off count, means).
+
+Acceptance: a tiny sweep (N = 20, 2 β, 5 α, M = 20) completes; killing and restarting
+resumes without duplicates; 1 and 8 threads give identical outcomes.
+
+## Phase 7 — Analysis and figures
+
+- Logistic fit (GLM.jl): α_c, SE (delta method), slope k. Interpolation cross-check with
+  bootstrap CI.
+- Figures: p̂(α) per β with SE bars and α_c line/band; α_c vs µ/β; correlations of
+  per-replication outputs with α and β.
+- `analyse.jl results/batch/<id>` regenerates all tables and figures from a run folder.
+- Report-ready figures: PDF output, readable at half page width, consistent colours.
+
+Acceptance: on synthetic data from a known logistic curve, the fit recovers α_c and k
+within their SEs; on the tiny sweep both estimates agree.
+
+## Phase 8 — Experiments (with Gard)
+
+- Mini-experiment over N (spec §14) under `results/setup/`: wall time per replication
+  near the threshold, memory, events per run; largest feasible N for 192 core-hours.
+  If the schedule cannot fit the full budget, propose a smaller sweep that finishes by
+  7 Dec and say what precision it gives up.
+- Pilot sweep per β; propose the fine interval and M.
+- Gard chooses N, β values, fine grid and M; then the real sweeps; finite-size check
+  for two or three N values if time allows.
