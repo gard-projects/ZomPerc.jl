@@ -30,7 +30,7 @@ and `run.jl` (ArgParse, dispatch on mode), the two example configs and 162 tests
 checked that Project.toml/Manifest.toml were in sync before resolving (no package
 versions changed) and added `julia = "1.13"` to [compat]; corrected "SZR" to "SEZR" in
 the README.
-Gard: (to be filled in after review)
+Gard: reviewed the result; summary below under "Gard's summary of 19 Nov".
 
 ## 2026-11-19 — Phase 2 (lattice, events, checks)
 Claude Code: ran a grilling round before coding (Q20–Q22) after checking Agents.jl's
@@ -59,3 +59,17 @@ Gard: decided D20 (cut-off rules) and added that cut-off counts are useful for c
 N and configs; approved the technical calls (lazy deletion, rescaling, ring buffer,
 empty-queue check, test list); reviewed the Phase 2 event functions; asked about `!`
 in function names and the splat operator.
+
+## 2026-11-19 — Gard's summary of the day (Phases 1–3)
+Phase 1 dealt with the configuration (TOML parsing, validation and its tests) and the
+main shell for running the model with `run.jl`; it also defined the core types
+(cell states, agent modes, `Params` with κ = α·β, the agent type) and the seed formula.
+Phase 2 constructed the model: the state matrix and the lattice (neighbours, rates,
+regimes) and the events for zombies and exposed agents, which create, move and remove
+agents accordingly, with the transition guard and the runtime checks.
+Phase 3 implemented the scheduling of events according to the Next-Reaction method
+and the handling of each agent's clock time, plus the event loop that runs a
+replication to its terminal state or cut-off.
+Gard reviewed the event functions (Phase 2) and the scheduler (Phase 3, added comments
+to the bite/kill/move branches of `fire_zombie!`) and had the branch logic and the
+clock update (`reschedule!`) explained.

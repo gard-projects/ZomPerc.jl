@@ -60,20 +60,20 @@ function fire_zombie!(model, zombie::Individual, t)
         "zombie $(zombie.id) at $x fired with stored rate $(zombie.rate), " *
         "but its neighbourhood gives $a"))
     u = rand(rng) * a
-    if u < p.β * nS
+    if u < p.β * nS # bite event
         y = nth_neighbour(model, x, Susceptible, rand(rng, 1:nS))
         exposed = bite!(model, zombie, y)
         record_event!(model, EventRecord(t, BiteEvent, zombie.id, x, y))
         schedule_fresh!(model, exposed, p.ν)
         schedule_fresh!(model, zombie, zombie_rate(model, x))
         reschedule_zombies_around!(model, y, zombie.id)   # one susceptible neighbour fewer
-    elseif u < (p.β + p.κ) * nS
+    elseif u < (p.β + p.κ) * nS # kill event
         y = nth_neighbour(model, x, Susceptible, rand(rng, 1:nS))
         id = zombie.id
         kill!(model, zombie, y)
         record_event!(model, EventRecord(t, KillEvent, id, x, y))
         reschedule_zombies_around!(model, x, id)          # one vacant neighbour more
-    else
+    else # move event
         y = nth_neighbour(model, x, Removed, rand(rng, 1:nR))
         move!(model, zombie, y)
         record_event!(model, EventRecord(t, MoveEvent, zombie.id, x, y))

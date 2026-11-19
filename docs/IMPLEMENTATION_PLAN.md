@@ -30,7 +30,7 @@ table is updated at the end of every phase.
 | 0 Environment check, decisions | **done** | 17 Nov | `eb5477c` | D1–D16 decided (plan asked for D1–D4) |
 | 1 Skeleton, types, config | **done** | 19 Nov | `37c6385` | 162 tests; `run.jl` validates configs, simulation not yet wired |
 | 2 Lattice, state matrix, rates | **done** | 19 Nov | `4ec3d31` | 407 tests; Λ = 6.0, 5.5, 0.0, 126.0 fixtures pass; D17–D19 decided |
-| 3 Event engine, replication | **done** | 19 Nov | see git log | 2110 tests; D20 decided; fuzz 3120 runs with all checks, 0 violations |
+| 3 Event engine, replication | **done** | 19 Nov | `90ee1e0` | 2110 tests; D20 decided; fuzz 3120 runs with all checks, 0 violations |
 | 4 Explore mode, scenario demos | to do | | | **minimum for 23 Nov** |
 | 5 Statistical verification | to do | | | |
 | 6 Batch mode | to do | | | |
