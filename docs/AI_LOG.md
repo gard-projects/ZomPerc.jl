@@ -45,3 +45,17 @@ Gard: decided D17 (keep both the state matrix and GridSpaceSingle, checked by th
 Consistency invariant), D18 (capture_snapshots controls output files only), D19 (no
 snapshots in sweeps); asked for explanations of mod1 and of what Phase 2 covers before
 starting; asked to use the grill-me approach for decisions from now on.
+
+## 2026-11-19 — Phase 3 (event engine, replication)
+Claude Code: ran a grilling round before coding (Q23, cut-off rules) and listed the
+technical calls; wrote `src/scheduler.jl` (fire! with lazy deletion of out-of-date
+queue entries, Gibson–Bruck rescaling, A4 Table 3 affected-agents logic, parking of
+blocked zombies, last-events ring buffer, check_rates) and `src/replication.jl`
+(run_replication / run_model! event loop with terminal checks and cut-offs); found that
+add_event! recomputes the stored time and pushed entries directly instead; wrote tests
+for reproducibility, a debug fuzz, cut-offs and same-seed rate scaling, and ran a
+3120-run fuzz and a first-event probability check by hand.
+Gard: decided D20 (cut-off rules) and added that cut-off counts are useful for choosing
+N and configs; approved the technical calls (lazy deletion, rescaling, ring buffer,
+empty-queue check, test list); reviewed the Phase 2 event functions; asked about `!`
+in function names and the splat operator.

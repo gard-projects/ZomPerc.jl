@@ -34,6 +34,7 @@ of what changes you have made during the implementation phase".
 | D16 | Explore configs take α (`alpha`) instead of κ; κ = α·β derived, as in sweep configs. | A3 §2.1 | Scenarios are defined by α relative to α_c; one input convention for both modes; the model still runs on the rates β, κ, µ, ν. | Gard |
 | D17 | Occupancy (O) is stored both in the state matrix and in Agents.jl's `GridSpaceSingle`; the overlap is checked by the OCL `Consistency` invariant after every event. | A4 §2 ("single owner"), A5 Fig. 2 | Using the A3 space type adds a second owner of "occupied"; checking the two against each other turns Invariant 2 into a runtime check. | Gard |
 | D18 | `capture_snapshots` in explore mode controls only output files; clusters sampled every τ regardless. | A3 §2.1, Table 1 | A3: run statistics are always produced, plots/animation only with the flag. | Gard |
+| D20 | Cut-off rules: stop before an event past `cutoff_time`; only real events count towards `cutoff_events`; a terminal state at the limit wins; cut-off runs fully recorded and reported separately. | spec §6, A3 §1.4, A4 §3.2 | The spec left the exact rules open; cut-off counts are also a diagnostic for choosing N and configs. | Gard |
 | D8 | `scripts/demo.jl`, `scripts/scan.jl`, `scripts/analyse.jl` added next to `run.jl`; a sweep runs its analysis automatically. | A3 §2.1 | One-command demo and reproducible figures from a run folder. | Gard |
 
 Also note any difference between the code and the Assignment 5 class diagram or the
@@ -142,6 +143,20 @@ source `src/core/model_event_queue.jl`, `src/simulations/step_eventqueue.jl`,
 - The documentation calls the default timing "Gillespie"-like, but it is not exact once
   rates depend on the neighbourhood; this is easy to miss without reading the source.
 
+**Phase 3 findings (2026-11-19):**
+- `add_event!(agent, idx, Δt, model)` stores `Δt + abmtime(model)`, which need not round
+  to the same `Float64` as the absolute time we store on the agent; the exact
+  staleness test needs the same value in both places, so entries are pushed directly
+  with `push!(abmqueue(model), (id, 1) => t_abs)` (documented accessor, internal heap).
+- `step!(model)` (no time argument) processes exactly one queue entry, and
+  `step!(model, Δt)` stops exactly at the requested time when the next event is later;
+  together with `first(abmqueue(model))` this is all the event loop needs.
+- Cost of lazy deletion: with µ = 25, β = 1, α = 0.3, N = 100 a spanning run had
+  ≈ 8 million real events and ≈ 6 million skipped out-of-date entries (≈ 0.75 per real
+  event; most events are moves, and each move rescales the zombies on both sides),
+  ≈ 3.6 s per spanning run on one core; contained runs end within milliseconds.
+  First input for the N mini-experiment (spec §14).
+
 ## 3. Non-obvious code (report §4 "Implementation")
 
 The exam asks to "explain the code that is not completely obvious". For each item: file
@@ -180,6 +195,50 @@ function set_cell!(model, pos, from::CellState, to::CellState)
 end
 ```
 An explicit `throw` rather than `@assert`, so the check cannot be compiled away.
+
+**Next-Reaction scheduling inside EventQueueABM (D1), `src/scheduler.jl`:** one queue
+entry per agent is valid; the agent stores its time in `t_next`. Out-of-date entries
+stay in the queue (it has no cancel/update) and are skipped when they come up:
+
+```julia
+function fire!(agent::Individual, model)
+    t = abmtime(model)
+    lat = abmproperties(model)
+    if t != agent.t_next          # an out-of-date entry: the clock was updated since
+        lat.n_stale += 1
+        return nothing
+    end
+    ...
+```
+When a neighbour's event changes a zombie's rate, its pending time is rescaled
+(Gibson & Bruck 2000) instead of redrawn:
+
+```julia
+function reschedule!(model, zombie::Individual)
+    a_new = zombie_rate(model, zombie.pos)
+    a_old = zombie.rate
+    a_new == a_old && return nothing
+    if a_new == 0.0                               # Blocked: park, no valid entry
+        zombie.rate = 0.0; zombie.t_next = Inf
+    elseif a_old == 0.0                           # was parked: fresh exponential
+        schedule_fresh!(model, zombie, a_new)
+    else                                          # t_new = t + (a_old/a_new)(t_old − t)
+        t = abmtime(model)
+        zombie.rate = a_new
+        push_entry!(model, zombie, t + (a_old / a_new) * (zombie.t_next - t))
+    end
+end
+```
+Which zombies are rescheduled follows A4 Table 3 (`fire_zombie!`): after a bite at y
+the zombies around y; after a kill at x those around x; after a move x→y those around
+x and around y; the acting zombie and a new exposed agent get fresh draws. When a
+zombie fires, its stored rate is compared with the rate its neighbourhood implies; a
+mismatch (an update missed by the Table 3 logic) throws `InvariantViolation`.
+
+**Event loop (D14, D20), `src/replication.jl`, `run_model!`:** `step!(model)` processes
+exactly one queue entry; before it, the next event time is read with
+`last(first(abmqueue(model)))` so the time cut-off stops before an event past it, and
+after it the terminal checks run only if a real event happened (counters changed).
 
 **Per-event check of the touched cells (D4, D17), `check_cell`:** compares the state
 matrix with Agents.jl's space, `cell(model, pos) == Occupied` ⇔
@@ -229,6 +288,12 @@ expected, observed, SE / tolerance, pass, where the output is.
 | Regime classification (A4 Table 1) | 4 neighbourhoods → 4 regimes; move unblocks/blocks neighbours (Table 3) | as expected | exact | ✔ | `test/test_model.jl`, `test/test_events.jl` |
 | Runtime checks (D4, D17) | corrupted touched cell / counter caught after the event; corrupted distant cell caught by the full check or `debug_checks` | as expected | exact | ✔ | `test/test_events.jl` |
 | Neighbour table vs Agents.jl | equals `nearby_positions` (periodic, Manhattan) for every cell, N = 3, 4, 7 | as expected | exact | ✔ | `test/test_model.jl` |
+| Reproducibility (spec §9.2 item 5) | same seed ⇒ identical event trace (and hash); different seeds differ | as expected | exact | ✔ | `test/test_replication.jl` |
+| Fuzz with all checks after every event (D4 `debug_checks`) | no `InvariantViolation`; every run terminates | 288 runs in the suite; 3 120 runs by hand (N = 3…15, α ∈ {0.1, 0.3, 0.45, 0.7, 1.5}, µ ∈ {0.1, 2, 25, 100}): 1 452 span, 1 668 contained, 0 violations | exact | ✔ | `test/test_replication.jl`; manual run 19 Nov |
+| Stored clocks vs neighbourhood (D1) | every agent's `rate` = rate implied by its neighbourhood after every event | as expected (part of the fuzz) | exact | ✔ | `check_rates` |
+| Rate scaling, same seed (D13a) | ×2: identical events, times exactly halved; ×3: same events, t_end / 3 | as expected (10 seeds) | exact / ≈ | ✔ | `test/test_replication.jl` |
+| Cut-offs (D20) | event cut-off stops at exactly the limit; time cut-off gives the same path up to it and stops before the next event; terminal outcome wins at the limit | as expected | exact | ✔ | `test/test_replication.jl` |
+| First event of the initial zombie (informal, ahead of Phase 5) | P(bite) = 1/(1+α) = 0.6667 at α = 0.5 | 0.6647 ± 0.0033 (20 000 seeds), z = −0.59 | 2 SE | ✔ | manual run 19 Nov |
 
 ## 7. Main results
 

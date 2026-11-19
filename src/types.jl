@@ -65,6 +65,29 @@ struct Params
 end
 
 """
+    EventKind
+
+The four event types (spec §4 Table 2): `BiteEvent`, `KillEvent`, `MoveEvent`,
+`ConversionEvent`.
+"""
+@enum EventKind::UInt8 BiteEvent KillEvent MoveEvent ConversionEvent
+
+"""
+    EventRecord(t, kind, agent, x, y)
+
+One real event in the event trace: time, type, id of the acting agent, its cell x and
+the target cell y (for a conversion y = x). Used for reproducibility checks and for the
+last-events log of a failed run (D6).
+"""
+struct EventRecord
+    t::Float64
+    kind::EventKind
+    agent::Int
+    x::NTuple{2, Int}
+    y::NTuple{2, Int}
+end
+
+"""
     Individual
 
 The single agent type (A4 §2, D11): an exposed or zombie individual on the lattice.

@@ -22,7 +22,16 @@ mutable struct Lattice
     n_kills::Int
     n_moves::Int
     n_conversions::Int
+    # Scheduler bookkeeping (D1, D4, D6), see scheduler.jl.
+    t_last::Float64                       # time of the last real event (Invariant 3)
+    n_stale::Int                          # out-of-date queue entries skipped
+    const recent::Vector{EventRecord}     # ring buffer of the last RECENT_EVENTS events
+    n_recorded::Int                       # real events recorded so far
+    const record_trace::Bool
+    const trace::Vector{EventRecord}      # full trace, only if record_trace
 end
+
+const RECENT_EVENTS = 50
 
 """
     neighbour_table(N) -> Matrix{NTuple{4, NTuple{2, Int}}}
@@ -41,20 +50,15 @@ const LEGAL_CELL_CHANGES = ((Susceptible, Occupied), (Occupied, Removed), (Remov
 
 # --- construction --------------------------------------------------------------------
 
-# Placeholder action: the scheduler (D1) and its event action are added in Phase 3.
-function fire!(::Individual, _model)
-    error("the event scheduler is not implemented yet (Phase 3)")
-end
-
-const EVENTS = (AgentEvent(action! = fire!, types = Individual),)
-
 function empty_model(params::Params, state::Matrix{CellState}, rng::AbstractRNG,
-                     debug_checks::Bool)
+                     debug_checks::Bool, record_trace::Bool)
     N = params.N
     size(state) == (N, N) || throw(ArgumentError("state must be $N×$N"))
+    recent = Vector{EventRecord}(undef, RECENT_EVENTS)
     lattice = Lattice(params, state, neighbour_table(N), debug_checks,
                       count(==(Susceptible), state), 0, 0, count(==(Removed), state),
-                      0, 0, 0, 0)
+                      0, 0, 0, 0,
+                      0.0, 0, recent, 0, record_trace, EventRecord[])
     space = GridSpaceSingle((N, N); periodic = true, metric = :manhattan)
     # Automatic event generation is off: the D1 scheduler places every event itself.
     return EventQueueABM(Individual, EVENTS, space; properties = lattice, rng,
@@ -62,15 +66,17 @@ function empty_model(params::Params, state::Matrix{CellState}, rng::AbstractRNG,
 end
 
 """
-    new_model(params, seed; debug_checks = false)
+    new_model(params, seed; debug_checks = false, record_trace = false)
 
 The initial state of a replication (A5 Fig. 1, OCL `Initial`): one zombie at a cell drawn
 uniformly from the N² cells with the replication's own `Xoshiro(seed)`, every other
 cell susceptible, t = 0.
 """
-function new_model(params::Params, seed::Integer; debug_checks::Bool = false)
+function new_model(params::Params, seed::Integer; debug_checks::Bool = false,
+                   record_trace::Bool = false)
     N = params.N
-    model = empty_model(params, fill(Susceptible, N, N), Xoshiro(seed), debug_checks)
+    model = empty_model(params, fill(Susceptible, N, N), Xoshiro(seed), debug_checks,
+                        record_trace)
     pos = Tuple(CartesianIndices((N, N))[rand(abmrng(model), 1:N * N)])
     lat = abmproperties(model)
     set_cell!(model, pos, Susceptible, Occupied)
@@ -95,9 +101,11 @@ OCL `Initial` invariant.
 """
 function model_from_state(params::Params, state::AbstractMatrix{CellState},
                           agents::AbstractVector; seed::Integer = 0,
-                          debug_checks::Bool = false, n_bites = nothing,
-                          n_kills = nothing, n_conversions = nothing, n_moves = 0)
-    model = empty_model(params, Matrix{CellState}(state), Xoshiro(seed), debug_checks)
+                          debug_checks::Bool = false, record_trace::Bool = false,
+                          n_bites = nothing, n_kills = nothing,
+                          n_conversions = nothing, n_moves = 0)
+    model = empty_model(params, Matrix{CellState}(state), Xoshiro(seed), debug_checks,
+                        record_trace)
     lat = abmproperties(model)
     for (pos, mode) in agents
         add_agent!(Tuple(pos), model, mode, Inf, 0.0, 0.0)

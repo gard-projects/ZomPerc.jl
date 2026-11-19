@@ -10,4 +10,5 @@ using TOML
     include("test_cli.jl")
     include("test_model.jl")
     include("test_events.jl")
+    include("test_replication.jl")
 end

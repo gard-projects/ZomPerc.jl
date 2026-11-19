@@ -180,6 +180,24 @@ False). To look at one replication of a sweep, run its seed in explore mode; the
 seed gives the same run.
 Consequences for the spec/report: none (follows A2); implemented in Phase 1.
 
+## D20 — What happens at a cut-off   (2026-11-19, decided by Gard)
+Question: spec §6 says "stop when t exceeds cutoff_time or the number of (real) events
+exceeds cutoff_events"; the exact rules were open.
+Decision:
+1. Time cut-off: before each event the loop looks at the next event time; if it is
+   later than `cutoff_time`, the run stops without that event, the clock is set to
+   `cutoff_time`, outcome `cutoff`. No recorded time lies past the cut-off.
+2. Event cut-off: only real events (bite, kill, move, conversion) count; skipped
+   out-of-date queue entries (D1) do not. If the event that reaches the limit also makes
+   the state terminal, the terminal outcome wins; only an undecided run is `cutoff`.
+3. A cut-off run records everything a normal run records (counts, event counters, max
+   cluster size, wall-clock time), with `t_end` = time it stopped. It is excluded from
+   p̂ and reported separately per grid point (spec §6).
+Consequences for the spec/report: the number and fraction of cut-off runs are a
+diagnostic in their own right, e.g. in the N mini-experiment (spec §14) to recognise
+lattice sizes or configurations that do not finish within the budget, and when
+choosing configs.
+
 ## D10 — Reference value of α_c   (2026-11-17, decided by Gard)
 Question: spec §9.3 (copied from A4 §3.3) gave α_c = 0.437344654(21).
 Decision: use the paper's value, α_c = 0.43734613(57) (Alemi et al. 2015, §IV and
