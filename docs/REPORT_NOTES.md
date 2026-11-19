@@ -32,6 +32,8 @@ of what changes you have made during the implementation phase".
 | D14 | Own event loop (`step!(model)` per event + `abmqueue` peek) instead of Agents.jl `run!` for data collection, in both modes. | A3 §3.1, A3 Table 1 | `run!` advances an `EventQueueABM` in fixed `dt` chunks: termination detected late, snapshot times drift, no exact every-K-events sampling, and it would split explore and batch into two code paths. | Gard |
 | D15 | Scenario seeds: first seed in order matching the A2 trace (criteria fixed in advance); report skipped seeds and the probability of the outcome/trace at that α relative to α_c. | A2 §3, A1 §6 | Show the defined scenarios without cherry-picking, and show how typical each run is. | Gard |
 | D16 | Explore configs take α (`alpha`) instead of κ; κ = α·β derived, as in sweep configs. | A3 §2.1 | Scenarios are defined by α relative to α_c; one input convention for both modes; the model still runs on the rates β, κ, µ, ν. | Gard |
+| D17 | Occupancy (O) is stored both in the state matrix and in Agents.jl's `GridSpaceSingle`; the overlap is checked by the OCL `Consistency` invariant after every event. | A4 §2 ("single owner"), A5 Fig. 2 | Using the A3 space type adds a second owner of "occupied"; checking the two against each other turns Invariant 2 into a runtime check. | Gard |
+| D18 | `capture_snapshots` in explore mode controls only output files; clusters sampled every τ regardless. | A3 §2.1, Table 1 | A3: run statistics are always produced, plots/animation only with the flag. | Gard |
 | D8 | `scripts/demo.jl`, `scripts/scan.jl`, `scripts/analyse.jl` added next to `run.jl`; a sweep runs its analysis automatically. | A3 §2.1 | One-command demo and reproducible figures from a run folder. | Gard |
 
 Also note any difference between the code and the Assignment 5 class diagram or the
@@ -161,6 +163,34 @@ replication_seed(cfg, b, a, k) = cfg.base_seed + grid_index(cfg, b, a) * cfg.M +
 ```
 (bounds checks omitted in the excerpt.)
 
+**State-transition guard (spec §7, Invariant 4), `src/events.jl`, `set_cell!`:** the
+only function that writes the state matrix; every event goes through it.
+
+```julia
+const LEGAL_CELL_CHANGES = ((Susceptible, Occupied), (Occupied, Removed), (Removed, Occupied))
+
+function set_cell!(model, pos, from::CellState, to::CellState)
+    state = abmproperties(model).state
+    current = state[pos...]
+    current == from || throw(InvariantViolation(
+        "cell $pos is $current, expected $from before changing it to $to"))
+    (from, to) in LEGAL_CELL_CHANGES ||
+        throw(InvariantViolation("illegal cell change $from → $to at $pos"))
+    state[pos...] = to
+end
+```
+An explicit `throw` rather than `@assert`, so the check cannot be compiled away.
+
+**Per-event check of the touched cells (D4, D17), `check_cell`:** compares the state
+matrix with Agents.jl's space, `cell(model, pos) == Occupied` ⇔
+`id_in_position(pos, model) != 0`, for the ≤ 2 cells an event changed; together with
+a consistent initial state this keeps the whole lattice consistent by induction.
+
+**Neighbour table, `src/model.jl`, `neighbour_table`:** the 4 neighbours of every cell
+are computed once with `mod1` (up, down, left, right) and stored in an N×N matrix of
+tuples, so neighbourhood queries during a run allocate nothing (measured: 0 bytes);
+tested against Agents.jl's `nearby_positions` for every cell.
+
 **`Bool` is a number in Julia, `src/config.jl`, `is_number`:** `Bool <: Integer`, so
 `beta = true` in a TOML file would silently become β = 1. The validator excludes
 `Bool` explicitly: `is_number(v) = v isa Real && !(v isa Bool)`.
@@ -186,6 +216,19 @@ from the expectation with an explanation.
 Table of checks: fixture tests, invariant/fuzz tests, reproducibility, confrontation
 outcome, latent period, rate scaling, MSD, estimator behaviour. Columns: check,
 expected, observed, SE / tolerance, pass, where the output is.
+
+| Check | Expected | Observed | Tolerance | Pass | Where |
+|---|---|---|---|---|---|
+| Fixture 1, initial state (A5 Fig. 1) | S,E,Z,R = 8,0,1,0; Λ = 6.0; regime Engaged | as expected | exact | ✔ | `test/test_model.jl` |
+| Fixture 2, one bite (A5 §3 example) | S,E,Z,R = 7,1,1,0; Λ = 5.5 | as expected | exact | ✔ | `test/test_events.jl` |
+| Fixture 3, contained (A5 Fig. 3) | S,E,Z,R = 7,0,0,2; Λ = 0.0; contained | as expected | exact | ✔ | `test/test_model.jl` |
+| Fixture 4, spanning (A5 Fig. 4) | S,E,Z,R = 0,1,6,2; Λ = 126.0; (2,2) Blocked, 5 Roaming; spanning | as expected | exact | ✔ | `test/test_model.jl` |
+| Fig. 1 → Fig. 3 by events (bite, convert, kill, kill) | final matrix = Fig. 3; bites/conversions/kills = 1/1/2 | as expected | exact | ✔ | `test/test_events.jl` |
+| Legal cell changes (Invariant 4, cell form) | only S→O, O→R, R→O accepted; all 6 other pairs throw | as expected | exact | ✔ | `test/test_events.jl` |
+| Event preconditions (Table 2, A5 OCL) | 10 violating calls throw `InvariantViolation`, state unchanged | as expected | exact | ✔ | `test/test_events.jl` |
+| Regime classification (A4 Table 1) | 4 neighbourhoods → 4 regimes; move unblocks/blocks neighbours (Table 3) | as expected | exact | ✔ | `test/test_model.jl`, `test/test_events.jl` |
+| Runtime checks (D4, D17) | corrupted touched cell / counter caught after the event; corrupted distant cell caught by the full check or `debug_checks` | as expected | exact | ✔ | `test/test_events.jl` |
+| Neighbour table vs Agents.jl | equals `nearby_positions` (periodic, Manhattan) for every cell, N = 3, 4, 7 | as expected | exact | ✔ | `test/test_model.jl` |
 
 ## 7. Main results
 

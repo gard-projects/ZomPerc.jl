@@ -147,6 +147,39 @@ given for labelling and output. Run folders and outputs record β, κ and α.
 Consequences for the spec/report: change from A3 §2.1 (explore input was κ), noted
 under "changes made during implementation". Scenario configs state their α directly.
 
+## D17 — State matrix and GridSpaceSingle both record occupancy   (2026-11-19, decided by Gard)
+Question: `GridSpaceSingle` already knows which cells hold an agent; the state matrix
+M also marks them O, so occupancy is stored twice (A4 argued for a single owner per
+piece of information).
+Options considered: (a) keep both as in the spec; (b) M stores only S/R, O read from
+the space; (c) own id matrix instead of `GridSpaceSingle`.
+Decision: (a). M owns S/R/O; the space owns which agent is where. The overlap is
+exactly the A5 OCL invariant `Consistency` (M(x) = O ⇔ an agent is at x), checked on
+the touched cells after every event and fully at the end of each replication (D4).
+Consequences for the spec/report: no spec change. Report: the overlap is deliberate
+and is what makes Invariant 2 checkable at runtime.
+
+## D18 — Meaning of `capture_snapshots` in explore mode   (2026-11-19, decided by Gard)
+Question: what does `capture_snapshots = false` change in explore mode?
+Options considered: (a) the flag controls output files only; (b) with `false`,
+clusters are sampled every K events as in sweeps; (c) explore always captures and the
+flag is removed from explore configs.
+Decision: (a). In explore mode clusters are sampled every τ regardless of the flag
+(D3), and the run statistics (outcome, time to termination, max cluster size, event
+counts) are always produced. The flag only decides whether the PNG/GIF, the
+time-series CSV and the state-count plot are written (A3 §2.1). Cluster measurement
+never draws random numbers, so the same seed gives the same run with the flag on or
+off.
+Consequences for the spec/report: matches A3 §2.1; `snapshot_interval` is required in
+every explore config.
+
+## D19 — No snapshots in sweeps   (2026-11-19, decided by Gard)
+Question: may a sweep config set `capture_snapshots = true`?
+Decision: no; the config is rejected (A2 §2: batch usage has capture_snapshots set to
+False). To look at one replication of a sweep, run its seed in explore mode; the same
+seed gives the same run.
+Consequences for the spec/report: none (follows A2); implemented in Phase 1.
+
 ## D10 — Reference value of α_c   (2026-11-17, decided by Gard)
 Question: spec §9.3 (copied from A4 §3.3) gave α_c = 0.437344654(21).
 Decision: use the paper's value, α_c = 0.43734613(57) (Alemi et al. 2015, §IV and

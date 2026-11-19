@@ -31,3 +31,17 @@ checked that Project.toml/Manifest.toml were in sync before resolving (no packag
 versions changed) and added `julia = "1.13"` to [compat]; corrected "SZR" to "SEZR" in
 the README.
 Gard: (to be filled in after review)
+
+## 2026-11-19 — Phase 2 (lattice, events, checks)
+Claude Code: ran a grilling round before coding (Q20–Q22) after checking Agents.jl's
+GridSpaceSingle behaviour (4 neighbours with periodic wrap at the edges, id lookup, no
+id reuse); pointed out that four Phase 1 choices had been made without asking (two of
+them behavioural: D18, D19); wrote `src/model.jl` (Lattice properties, neighbour table,
+rates, Λ, regimes, `new_model`, test-only `model_from_state`), `src/events.jl`
+(`set_cell!` guard, bite!/kill!/move!/convert! with preconditions, D4 checks),
+`src/observables.jl`, and tests for the four A5 fixtures, the Fig. 1 → Fig. 3 event
+sequence, all cell transitions, preconditions and runtime checks (407 tests).
+Gard: decided D17 (keep both the state matrix and GridSpaceSingle, checked by the OCL
+Consistency invariant), D18 (capture_snapshots controls output files only), D19 (no
+snapshots in sweeps); asked for explanations of mod1 and of what Phase 2 covers before
+starting; asked to use the grill-me approach for decisions from now on.
