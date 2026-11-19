@@ -8,6 +8,8 @@ wait for his go-ahead. "Spec" means `docs/MODEL_SPEC.md`.
 
 | Date | Deliverable |
 |---|---|
+| Mon 23 Nov 2026 | Project meeting: show running code (target: Phases 1–4, scenario demo) |
+| Mon 30 Nov 2026 | Project meeting: verified model and first results (checks, mini-experiment, pilot sweeps) |
 | Fri 4 Dec 2026, 08:30 (upload by 18:00) | Exam Part 2: presentation (10–20 min + Q&A), must show the model in action |
 | Fri 11 Dec 2026, 18:00 | Exam Part 1: project report (max 10 pages, Wiseflow) |
 
@@ -15,7 +17,28 @@ Hard requirement for both: a **running model** that can demonstrate **at least 5
 the scenarios** described in the assignments (the three scenarios of Assignment 2:
 contained, spanning, critical). Aim for all three.
 
-Proposed schedule (Gard adjusts; record changes in `TIME_LOG.md`):
+### Progress
+
+No fixed day-by-day schedule (Gard, 17 Nov): work proceeds as fast as each day allows,
+aiming to have all code (Phases 1–7) written by Sun 22 Nov, with Phases 1–4 as the
+minimum for the 23 Nov meeting. Phases are still done one at a time with tests, commit,
+logs and a summary; how many phases are reviewed together is decided per day. This
+table is updated at the end of every phase.
+
+| Phase | Status | Completed | Commit | Notes |
+|---|---|---|---|---|
+| 0 Environment check, decisions | **done** | 17 Nov | `eb5477c` | D1–D16 decided (plan asked for D1–D4) |
+| 1 Skeleton, types, config | **done** | 19 Nov | see git log | 162 tests; `run.jl` validates configs, simulation not yet wired |
+| 2 Lattice, state matrix, rates | to do | | | |
+| 3 Event engine, replication | to do | | | |
+| 4 Explore mode, scenario demos | to do | | | **minimum for 23 Nov** |
+| 5 Statistical verification | to do | | | |
+| 6 Batch mode | to do | | | |
+| 7 Analysis and figures | to do | | | |
+| 8 Experiments (with Gard) | to do | | | can start once 6–7 are done |
+
+Original schedule (17 Nov, before the meeting dates were known; kept for the report's
+"plan versus time spent"):
 
 | Dates | Work | Milestone |
 |---|---|---|

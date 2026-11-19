@@ -1,0 +1,15 @@
+# Batch sweep (A2 §2 situation 2, A3 §3.3, spec §10).
+# Placeholder values; Gard sets the real ones after the pilot sweep and the N
+# mini-experiment (Phase 8).
+mode = "sweep"
+betas = [0.25, 1.0, 4.0, 16.0]                         # µ/β = 100, 25, 6.25, 1.5625
+alphas = { start = 0.30, stop = 0.60, step = 0.01 }    # or an explicit list; κ = α·β
+mu = 25.0
+nu = 1.0
+N = 100
+M = 500
+base_seed = 12345        # own base seed per sweep config (D2)
+cutoff_time = 1.0e6
+cutoff_events = 100_000_000
+# cluster_interval = 10000   # K real events between cluster samples (default N², D3)
+record_diagnostics = false

@@ -21,3 +21,13 @@ D9 (added the Alemi paper and had it read first), D14 (run!), D15 and D16; chose
 (c); extended D11 to all optional diagram updates; added the scenario-probability
 reporting to D15; confirmed the 5 % threshold for the critical contained run. Decided
 not to commit the source papers.
+
+## 2026-11-19 — Phase 1 (skeleton, types, configuration)
+Claude Code: wrote `src/types.jl` (CellState, Mode, Params with κ = α·β, Individual
+agent with the D11 fields, InvariantViolation, ConfigError), `src/config.jl` (TOML
+parsing with field-by-field validation, α-grid expansion, D2 seed formula), `src/cli.jl`
+and `run.jl` (ArgParse, dispatch on mode), the two example configs and 162 tests;
+checked that Project.toml/Manifest.toml were in sync before resolving (no package
+versions changed) and added `julia = "1.13"` to [compat]; corrected "SZR" to "SEZR" in
+the README.
+Gard: (to be filled in after review)

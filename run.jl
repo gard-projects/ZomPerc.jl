@@ -1,15 +1,6 @@
-using ArgParse
+# Usage:
+#   julia --project=. run.jl --config configs/explore.toml
+#   julia --project=. --threads 8 run.jl --config configs/sweep.toml
 using ZomPerc
 
-function main()
-    s = ArgParseSettings()
-    @add_arg_table! s begin
-        "--config"
-            help = "path to TOML configuration file"
-            required = true
-    end
-    args = parse_args(s)
-    println("Config: ", args["config"])
-end
-
-main()
+exit(ZomPerc.main(ARGS))

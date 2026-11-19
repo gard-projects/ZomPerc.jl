@@ -92,6 +92,21 @@ t_created ≤ 12.4 for all, and t_created < conversion time for z2..z6 (z1 or wh
 is the initial zombie has t_created = 0). Check: Λ = 5·25 + 1 = 126.0,
 S = 9 − 1 − 8 = 0, E = 8 − 7 = 1, Z = 1 + 7 − 2 = 6, R = 2.
 
+**Names in the code vs the diagram (Phase 1):** the enumerations are
+`CellState = {Susceptible, Removed, Occupied}` and `Mode = {Exposed, Zombie}`
+(`src/types.jl`) instead of the one-letter literals S, R, O, E, Z of A5 Fig. 2, because
+one-letter constants would clash with the counts S, E, Z, R in the code. The agent type
+is called `Individual`; `id` and `pos = (i, j)` (row, column) come from Agents.jl's
+`GridAgent{2}`. The class `Environment` is the struct `Params` (β, κ, µ, ν, α, N), with
+κ = α·β derived in its constructor (D16).
+
+**Config input (Phase 1, `src/config.jl`):** besides the A3 §3.2 checks (missing or
+invalid field → refuse to run), the parser also rejects unknown field names (a typo
+such as `alpah` would otherwise be silently ignored), `kappa` (D16), a sweep with
+`capture_snapshots = true` (A2 §2: batch runs record no snapshots), grids that are not
+strictly increasing (the grid index j of D2 follows config order), and a config without
+any cut-off (A3 §1.4).
+
 ## 2. Language / tool (report §2 "Language")
 
 Julia + Agents.jl: which parts of Agents.jl are used, which were replaced by own code
@@ -132,6 +147,27 @@ and function, what it does, why it is done this way, and a short code excerpt
 (≤ 15 lines) suitable for a `lstlisting` block. Expected candidates: the event scheduler
 (D1), the rate/affected-agents update, the state-transition guard, cluster search, seed
 derivation, resumable batch writing, the logistic fit and delta-method SE.
+
+**Seed derivation (D2), `src/config.jl`, `grid_index` / `replication_seed`:** j runs
+over (β, α) pairs jointly in config order, so no two replications of a sweep share a
+seed; tested for all 62 000 seeds of the placeholder sweep (`test/test_config.jl`).
+
+```julia
+function grid_index(cfg::SweepConfig, b::Integer, a::Integer)
+    nα = length(cfg.alphas)
+    return (b - 1) * nα + (a - 1)
+end
+replication_seed(cfg, b, a, k) = cfg.base_seed + grid_index(cfg, b, a) * cfg.M + k
+```
+(bounds checks omitted in the excerpt.)
+
+**`Bool` is a number in Julia, `src/config.jl`, `is_number`:** `Bool <: Integer`, so
+`beta = true` in a TOML file would silently become β = 1. The validator excludes
+`Bool` explicitly: `is_number(v) = v isa Real && !(v isa Bool)`.
+
+**α grid from `{ start, stop, step }`, `expand_range`:** values are computed as
+`start + i·step` and rounded to 12 decimals, so the grid contains 0.4 rather than
+0.39999999999999997, and α values in the output match the config exactly.
 
 ## 4. Pros, cons and alternatives (report §4)
 

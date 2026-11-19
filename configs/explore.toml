@@ -1,0 +1,14 @@
+# Exploratory single run (A2 §2 situation 1, spec §10).
+# Placeholder values; Gard sets the real ones.
+mode = "explore"
+beta = 1.0
+alpha = 0.5                 # κ = α·β is derived (D16)
+mu = 25.0
+nu = 1.0
+N = 100
+seed = 42
+snapshot_interval = 0.5     # τ, simulated time between snapshots
+cutoff_time = 1.0e6         # give either or both cut-offs
+cutoff_events = 100_000_000
+capture_snapshots = true
+record_diagnostics = false

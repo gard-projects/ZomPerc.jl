@@ -8,4 +8,5 @@ line at the end of each session; Gard corrects the hours.
 |---|---|---|---|---|---|
 | 2026-11-17 | Setup | Claude Code instructions, spec, plan | done | | |
 | 2026-11-17 | Phase 0 | Env check, decisions D1–D4 (plan: 17–19 Nov, incl. Phase 1) | done; D1–D16 decided (12 more than planned), spec/report notes updated | 2-3 hours | Decision round grew from 4 to 16 questions; Phase 1 not started yet, still within the 17–19 Nov window |
-
+| 2026-11-17 | Planning | Schedule from IMPLEMENTATION_PLAN.md | replaced fixed schedule by a progress table; project meetings 23 and 30 Nov added | | Meetings on 23 and 30 Nov require showable code earlier than planned (demo was planned for 25–27 Nov); goal: all code (Phases 1–7) by 22 Nov, minimum Phases 1–4 |
+| 2026-11-19 | Phase 1 | Skeleton, types, config parsing/validation, seeds, run.jl (planned 18 Nov) | done; 162 tests pass | | Started 19 Nov instead of 18 Nov; no code change to the plan |

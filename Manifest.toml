@@ -2,7 +2,7 @@
 
 julia_version = "1.13.3"
 manifest_format = "2.1"
-project_hash = "e1476151dfc2419b87de5037852fd64c16388f47"
+project_hash = "411f16d9a9f79060d3a3ae89618888fbbc6563f5"
 
 [[deps.AbstractFFTs]]
 deps = ["LinearAlgebra"]
@@ -2097,6 +2097,12 @@ version = "1.6.0+0"
 deps = ["Libdl"]
 uuid = "83775a58-1f1d-513f-b197-d71354ab007a"
 version = "1.3.2+0"
+
+[[deps.ZomPerc]]
+deps = ["Agents", "ArgParse", "Bootstrap", "CSV", "CairoMakie", "DataFrames", "Dates", "GLM", "Interpolations", "Random", "Statistics", "StatsBase", "TOML", "Test"]
+path = "."
+uuid = "2419c7d5-e01b-4dd9-b83a-ccbaa0f11770"
+version = "0.1.0"
 
 [[deps.Zstd_jll]]
 deps = ["CompilerSupportLibraries_jll", "Libdl"]

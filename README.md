@@ -1,7 +1,7 @@
 # ZomPerc
 
 Zombie Percolation Threshold: estimating the critical threshold $\alpha_c$ of a stochastic
-SZR lattice model with zombie movement, implemented in Julia with Agents.jl
+SEZR lattice model (with an exposed state and zombie movement), implemented in Julia with Agents.jl
 (IKT467, University of Agder).
 
 ## Setup
