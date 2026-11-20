@@ -40,7 +40,11 @@
             @test sort(readdir(dir2)) ==
                   ["Manifest.toml", "config.toml", "summary.toml", "versions.txt"]
             @test (r2.outcome, r2.t_end, r2.max_cluster) == (r.outcome, r.t_end, r.max_cluster)
-            @test dir2 != dir                                   # never overwrite
+            # Readable names (D33): <yyyymmdd>-<config name>-seed<seed>, then -2, -3, …
+            @test endswith(basename(dir), "-full-seed3")
+            @test endswith(basename(dir2), "-lean-seed3")
+            _, dir2b = run_explore(load_config(path2), path2; io = devnull)
+            @test dir2b == dir2 * "-2"                          # never overwrite
             # Category "setup" goes to results/setup (D8).
             path3 = joinpath(cfgdir, "setup.toml")
             write(path3, read(path2, String) * "category = \"setup\"\n")

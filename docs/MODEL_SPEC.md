@@ -376,7 +376,9 @@ with α and β; α_c vs µ/β; finite-size check by comparing α_c for several N
 ## 13. Data protection and storage (A3 §3.1–3.2)
 
 - `results/explore/`, `results/batch/`, `results/setup/` (mini-experiments, pilot sweeps).
-- One folder per run with a unique run ID (e.g. `20261117-153012-sweep-a1b2`); new runs
+- One folder per run with a readable, unique name (D33): explore runs
+  `<yyyymmdd>-<config name>-seed<seed>`, scans `<yyyymmdd>-scan-M<M>`, sweeps
+  `<yyyymmdd>-<config name>`; `-2`, `-3`, … is appended if the name exists, so new runs
   never overwrite old ones.
 - Before simulating, copy the TOML config into the run folder and record package versions
   (`Pkg.status` output, or a copy of `Manifest.toml`).

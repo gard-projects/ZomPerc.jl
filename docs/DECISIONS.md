@@ -316,6 +316,29 @@ all results are unchanged (a torus has no edges; centring chooses the cut furthe
 from the seed).
 Consequences for the spec/report: figure captions mention the centring.
 
+## D32 — Scan precision: M = 400   (2026-11-20, decided by Gard)
+Question: with M = 100 per α the scan's p̂ has SE ≈ 0.05, so its α_c (0.519) is only
+known to ±≈0.05; at α = 0.52 the critical batch gave p̂ = 0.62 ± 0.05.
+Decision: `scripts/scan.jl` uses M = 400 per α (SE ≈ 0.025, ≈ 1.5 min). The scenario
+seeds are regenerated with the same rules (D15, D24, D28, D29). Gard: lower standard
+errors make the estimates more precise; presentation time is not a constraint.
+Consequences for the spec/report: replaces M = 100 in D27.
+
+## D33 — Run folder names   (2026-11-20, decided by Gard)
+Question: spec §13's `<date>-<time>-<mode>-<random hex>` is unique but not readable.
+Decision: explore runs `results/<category>/<yyyymmdd>-<config name>-seed<seed>`
+(e.g. `20261120-contained-seed1504`); the config file name identifies the scenario, α
+is in the config and in `summary.toml` (no "." in folder names). Scan:
+`<yyyymmdd>-scan-M<M>`; sweeps (Phase 6): `<yyyymmdd>-<config name>`. If the folder
+exists, `-2`, `-3`, … is appended, so runs are never overwritten.
+Consequences for the spec/report: replaces the example in spec §13.
+
+## D34 — Grid lines between cells for small lattices   (2026-11-20, decided by Gard)
+Decision: lattice pictures (GIF, stills) draw thin light-grey lines between cells when
+N ≤ 60 (all demo scenarios), to tell neighbouring susceptibles apart and show that a
+zombie has four neighbours; no grid lines for larger N, where they would cover the
+cells (Alemi et al. do not draw them for large lattices either).
+
 ## D10 — Reference value of α_c   (2026-11-17, decided by Gard)
 Question: spec §9.3 (copied from A4 §3.3) gave α_c = 0.437344654(21).
 Decision: use the paper's value, α_c = 0.43734613(57) (Alemi et al. 2015, §IV and

@@ -1,6 +1,6 @@
 # Fast α scan at the demo parameters (decision D27).
 #
-#   julia --project=. --threads 8 scripts/scan.jl [--mu 25] [--M 100]
+#   julia --project=. --threads 8 scripts/scan.jl [--mu 1] [--M 400]
 #                                               [--write-configs configs/scenarios]
 #
 # 1. Runs M replications at α = 0.05, 0.10, …, 0.95, 1.0, 1.2 (N = 50, β = 1, ν = 1).
@@ -9,7 +9,7 @@
 # 3. Picks the scenario seeds with the rules fixed in advance (D15, D24, D28): the first
 #    seed in scan order whose run matches the scenario, and writes the scenario configs
 #    with the rule, the number of skipped seeds and the probabilities in their header.
-# Output: results/setup/<id>-scan-<hex>/ (runs.csv, summary.csv, scenarios.csv,
+# Output: results/setup/<yyyymmdd>-scan-M<M>/ (runs.csv, summary.csv, scenarios.csv,
 # span_probability.png/.pdf, scan_settings.toml, Manifest.toml, versions.txt).
 using ZomPerc, ArgParse, CSV, DataFrames, Dates, Printf, TOML
 using Base.Threads: @threads, nthreads
@@ -23,8 +23,8 @@ const EXTRA_SEEDS = 5000                       # extra seeds tried if no scan ru
 function parse_cli()
     s = ArgParseSettings(description = "α scan at the demo parameters (D27)")
     @add_arg_table! s begin
-        "--mu";  arg_type = Float64; default = 25.0; help = "movement rate µ"
-        "--M";   arg_type = Int; default = 100; help = "replications per α"
+        "--mu";  arg_type = Float64; default = 1.0; help = "movement rate µ (D30)"
+        "--M";   arg_type = Int; default = 400; help = "replications per α (D32)"
         "--write-configs"; default = joinpath(pkgdir(ZomPerc), "configs", "scenarios")
             help = "folder for the generated scenario configs"
     end
@@ -116,7 +116,7 @@ function main()
     @printf("α_c ≈ %.3f (interpolated); at α = %.2f: p̂ = %.2f ± %.2f over %d runs\n",
             α_c, α_crit, p_crit, se_crit, M)
 
-    dir = new_run_dir(results_root(), "setup", "scan")
+    dir = new_run_dir(results_root(), "setup", "scan-M$M")   # D33
     CSV.write(joinpath(dir, "runs.csv"), rows)
     CSV.write(joinpath(dir, "summary.csv"), summary)
     plot_span_probability(joinpath(dir, "span_probability"), summary.alpha,

@@ -10,23 +10,21 @@ variable `ZOMPERC_RESULTS` if set (used by the tests, so they never write into
 results_root() = get(ENV, "ZOMPERC_RESULTS", joinpath(pkgdir(@__MODULE__), "results"))
 
 """
-    new_run_dir(root, category, mode) -> String
+    new_run_dir(root, category, name) -> String
 
-Create and return a new, unique run folder `root/<category>/<yyyymmdd-HHMMSS>-<mode>-<hex>`
-(spec §13): new runs never overwrite old ones. The 4 hex digits come from the operating
-system's random device, not from a simulation RNG.
+Create and return a new run folder `root/<category>/<yyyymmdd>-<name>` (D33), e.g.
+`results/explore/20261120-contained-seed1504`. If it exists, `-2`, `-3`, … is appended,
+so new runs never overwrite old ones (spec §13).
 """
-function new_run_dir(root::AbstractString, category::AbstractString, mode::AbstractString)
-    for _ in 1:100
-        id = Dates.format(now(), "yyyymmdd-HHMMSS") * "-" * mode * "-" *
-             string(rand(RandomDevice(), UInt16); base = 16, pad = 4)
-        dir = joinpath(root, category, id)
-        if !ispath(dir)
-            mkpath(dir)
-            return dir
-        end
+function new_run_dir(root::AbstractString, category::AbstractString, name::AbstractString)
+    base = joinpath(root, category, Dates.format(today(), "yyyymmdd") * "-" * name)
+    dir, n = base, 1
+    while ispath(dir)
+        n += 1
+        dir = "$(base)-$(n)"
     end
-    error("could not create a unique run folder under $(joinpath(root, category))")
+    mkpath(dir)
+    return dir
 end
 
 """

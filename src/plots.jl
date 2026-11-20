@@ -6,6 +6,7 @@
 const STATE_COLOURS = [colorant"#FFFFFF", colorant"#F4A3A3", colorant"#B2182B",
                        colorant"#000000"]
 const STATE_LABELS = ["susceptible (S)", "exposed (E)", "zombie (Z)", "removed (R)"]
+const GRID_MAX_N = 60          # D34: grid lines between cells only up to this lattice size
 
 """
     centred(frame, origin) -> Matrix{UInt8}
@@ -32,6 +33,10 @@ function lattice_figure(f::Observable{Matrix{UInt8}}, title::Observable{String})
     heatmap!(ax, 1:N, 1:N, @lift(permutedims($f));
              colormap = cgrad(STATE_COLOURS, 4; categorical = true),
              colorrange = (-0.5, 3.5))
+    if N <= GRID_MAX_N             # cell borders lie at half-integers (D34)
+        vlines!(ax, 0.5:1:N+0.5; color = colorant"#D9D9D9", linewidth = 0.5)
+        hlines!(ax, 0.5:1:N+0.5; color = colorant"#D9D9D9", linewidth = 0.5)
+    end
     Legend(fig[1, 2],
            [PolyElement(color = c, strokecolor = :grey60, strokewidth = 1)
             for c in STATE_COLOURS], STATE_LABELS; framevisible = false)

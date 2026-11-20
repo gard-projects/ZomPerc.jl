@@ -13,7 +13,8 @@ outcome and time to termination (A3 §2.1). Always written: `config.toml`,
 function run_explore(cfg::ExploreConfig, config_path::AbstractString;
                      root::AbstractString = results_root(), io::IO = stdout)
     r = run_replication(cfg.params, cfg.seed, cfg.options; series = true)
-    dir = new_run_dir(root, results_category(cfg), "explore")
+    name = splitext(basename(config_path))[1] * "-seed$(cfg.seed)"   # D33
+    dir = new_run_dir(root, results_category(cfg), name)
     write_run_metadata(dir, config_path)
     write_summary(dir, r)
     cfg.options.record_diagnostics && write_latent(dir, r.latent)

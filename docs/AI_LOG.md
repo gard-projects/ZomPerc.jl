@@ -95,3 +95,9 @@ size criterion), D30 (µ = 1, after asking whether the behaviour holds for all �
 (centred pictures, after asking whether the split occurs for any seed position);
 corrected the description of the project purpose (A2's threshold estimate is the main
 purpose) and questioned the claim that surviving the first event implies spanning.
+Later the same day: Gard asked for readable run folder names (D33, chose
+<date>-<config>-seed<seed> to avoid "." in names) and grid lines between cells (D34,
+agreed with the N ≤ 60 threshold), and set the scan to M = 400 (D32) for lower standard
+errors. Claude Code implemented these, set the scan defaults to µ = 1 / M = 400,
+re-generated the scenario seeds and re-ran the demo; the M = 400 scan showed the earlier
+"excess over 1 − α" was mostly noise, and the report notes were corrected.
