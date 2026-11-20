@@ -29,6 +29,14 @@ mutable struct Lattice
     n_recorded::Int                       # real events recorded so far
     const record_trace::Bool
     const trace::Vector{EventRecord}      # full trace, only if record_trace
+    # Latent periods (A4 §1, record_diagnostics): (t_created, t_conversion) per conversion.
+    const record_latent::Bool
+    const latent::Vector{NTuple{2, Float64}}
+    # Reusable buffers of the cluster search (clusters.jl): a cell is visited in the
+    # current search iff cluster_mark[i, j] == cluster_stamp, so nothing is cleared.
+    const cluster_mark::Matrix{UInt32}
+    cluster_stamp::UInt32
+    const cluster_queue::Vector{NTuple{2, Int}}
 end
 
 const RECENT_EVENTS = 50
@@ -51,14 +59,16 @@ const LEGAL_CELL_CHANGES = ((Susceptible, Occupied), (Occupied, Removed), (Remov
 # --- construction --------------------------------------------------------------------
 
 function empty_model(params::Params, state::Matrix{CellState}, rng::AbstractRNG,
-                     debug_checks::Bool, record_trace::Bool)
+                     debug_checks::Bool, record_trace::Bool, record_latent::Bool)
     N = params.N
     size(state) == (N, N) || throw(ArgumentError("state must be $N×$N"))
     recent = Vector{EventRecord}(undef, RECENT_EVENTS)
     lattice = Lattice(params, state, neighbour_table(N), debug_checks,
                       count(==(Susceptible), state), 0, 0, count(==(Removed), state),
                       0, 0, 0, 0,
-                      0.0, 0, recent, 0, record_trace, EventRecord[])
+                      0.0, 0, recent, 0, record_trace, EventRecord[],
+                      record_latent, NTuple{2, Float64}[],
+                      zeros(UInt32, N, N), UInt32(0), NTuple{2, Int}[])
     space = GridSpaceSingle((N, N); periodic = true, metric = :manhattan)
     # Automatic event generation is off: the D1 scheduler places every event itself.
     return EventQueueABM(Individual, EVENTS, space; properties = lattice, rng,
@@ -73,10 +83,10 @@ uniformly from the N² cells with the replication's own `Xoshiro(seed)`, every o
 cell susceptible, t = 0.
 """
 function new_model(params::Params, seed::Integer; debug_checks::Bool = false,
-                   record_trace::Bool = false)
+                   record_trace::Bool = false, record_latent::Bool = false)
     N = params.N
     model = empty_model(params, fill(Susceptible, N, N), Xoshiro(seed), debug_checks,
-                        record_trace)
+                        record_trace, record_latent)
     pos = Tuple(CartesianIndices((N, N))[rand(abmrng(model), 1:N * N)])
     lat = abmproperties(model)
     set_cell!(model, pos, Susceptible, Occupied)
@@ -102,10 +112,11 @@ OCL `Initial` invariant.
 function model_from_state(params::Params, state::AbstractMatrix{CellState},
                           agents::AbstractVector; seed::Integer = 0,
                           debug_checks::Bool = false, record_trace::Bool = false,
+                          record_latent::Bool = false,
                           n_bites = nothing, n_kills = nothing,
                           n_conversions = nothing, n_moves = 0)
     model = empty_model(params, Matrix{CellState}(state), Xoshiro(seed), debug_checks,
-                        record_trace)
+                        record_trace, record_latent)
     lat = abmproperties(model)
     for (pos, mode) in agents
         add_agent!(Tuple(pos), model, mode, Inf, 0.0, 0.0)

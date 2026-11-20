@@ -11,14 +11,24 @@ them; ask. Resolved decisions are logged in `docs/DECISIONS.md`.
 
 ## 1. Purpose
 
-Estimate the critical threshold α_c, with uncertainty, that separates outbreaks that are
-contained from outbreaks that span the lattice. α = κ/β is the inverse virulence. For
-each of several bite rates β (with µ and ν fixed), sweep α, run M independent
-replications per grid point, and estimate α_c as the α at which the spanning probability
-equals 0.5. The central result is how α_c depends on µ/β (A3 §1.1, §3.3).
+**Main purpose (A2 §1):** estimate the critical threshold α_c, with uncertainty, that
+separates outbreaks that are contained from outbreaks that span the lattice: the α at
+which an outbreak is equally likely to span or be contained (spanning probability 0.5).
+α = κ/β is the inverse virulence. For each of several bite rates β (with µ and ν fixed),
+sweep α, run M independent replications per grid point, and estimate α_c as the α at
+which the spanning probability equals 0.5.
 
-Secondary outputs: per-replication statistics (time to termination, maximum cluster size,
-event counts) and their correlation with α and β.
+**Secondary questions (A3, A4; D21):** how α_c depends on the parameters (µ/β, and
+ν/β which varies with it), on the lattice size N (finite-size check) and on the cut-offs;
+cluster behaviour; per-replication statistics (time to termination, maximum cluster
+size, event counts) and their correlation with α and β. (A3 §3.3 called the dependence
+on µ/β the "central result"; D21 makes it a secondary question.)
+
+**Expected answer (D21, 20 Nov):** with zombie movement through R cells (A2), an
+outbreak that survives its first few events is never contained later, so
+p_span(α) ≈ 1 − α for α < 1 (Alemi et al. Eq. 33, extinction probability α) and
+α_c ≈ 0.5, independent of N and µ/β. The sweeps estimate α_c precisely and test this
+prediction.
 
 ## 2. Space
 

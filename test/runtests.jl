@@ -3,6 +3,7 @@ using ZomPerc: cell
 using Agents
 using Test
 using TOML
+using CSV, DataFrames
 
 @testset "ZomPerc" begin
     include("test_types.jl")
@@ -11,4 +12,6 @@ using TOML
     include("test_model.jl")
     include("test_events.jl")
     include("test_replication.jl")
+    include("test_clusters.jl")
+    include("test_explore.jl")
 end

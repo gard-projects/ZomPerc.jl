@@ -9,6 +9,55 @@ The report follows the IKT467 template (max 10 pages). The exam asks for a
 assignments and why, pros and cons of choices, alternatives, and evidence. Below, each
 section lists what it needs from the implementation.
 
+## 0. Purpose and the early-extinction finding (D21) — central for the report
+
+**Main purpose (A2 §1):** estimate α_c, the inverse virulence at which an outbreak is
+equally likely to span the lattice or be contained (p_span = 0.5), with uncertainty.
+
+**Secondary questions:** dependence of α_c on the parameters (µ/β; ν/β varies with it),
+on the lattice size N (finite-size check) and on the cut-offs (also used to choose N and
+configs, D20); cluster behaviour; correlations of per-replication statistics (time to
+termination, max cluster size, event counts) with α and β.
+
+**Finding (20 Nov, before Phase 4; scratch scans with the Phase 3 engine):**
+
+| Scan | p̂ at α = 0.3 / 0.5 / 0.7 | Note |
+|---|---|---|
+| N = 20 and N = 100 (β = 1, µ = 25, 80 seeds) | 0.74 / 0.53 / 0.34 (identical for both N) | no sharpening with N |
+| β = 0.25 / 1 / 16 (µ = 25, N = 50) | 0.72 / 0.51 / 0.35; 0.72 / 0.43–0.50 / 0.32; 0.75 / 0.54 / 0.30 | no µ/β dependence |
+| µ = 25 / 1 / 0.05 | ≈ 0.73 / ≈ 0.5 / ≈ 0.3 in all cases | any µ > 0 gives the same curve |
+| α = 1.0 / 1.2 / 1.5 (N = 50, 200 seeds) | 0.01 / 0 / 0 | |
+| contained runs, α < 1 | median 0 bites, at most 18 | containment only by early extinction |
+
+Explanation: with movement through R cells (A2), an outbreak that survives its first
+few confrontations is never walled in, keeps meeting susceptibles and takes over.
+Each confrontation is a bite with probability 1/(1+α) and a kill with α/(1+α), so a
+lineage started by one zombie dies out with probability α (Alemi et al., branching
+argument, Eq. 32–33). Hence p_span ≈ 1 − α and α_c ≈ 0.5, independent of N and µ/β.
+
+Containment is *not* decided by the first event alone. At α = 0.5:
+
+| Path | Probability |
+|---|---|
+| first event is a kill (κ/(β+κ) = α/(1+α)) → contained at once | 1/3 |
+| first event is a bite, but both lineages (biter and the bitten, after conversion) die out later | 2/3 · α² ≈ 0.17 |
+| first event is a bite and the outbreak survives → spans | 2/3 · (1 − α²) = 0.50 |
+
+So surviving the first event gives P(span) = 1 − α² = 0.75, not 1. With k independent
+zombie lineages the outbreak is contained only if all die out, ≈ α^k (0.1 % for k = 10
+at α = 0.5), which is why no contained run grew beyond 18 bites. The independence of
+lineages is an approximation on the lattice (neighbouring zombies share susceptible
+neighbours), which likely explains the small excess of p̂ over 1 − α.
+The percolation threshold 0.43734613(57) of the static lattice needs µ = 0 (zombies
+walled in by removed cells), which A4 excludes because S = 0 would then rarely be
+reached. Small systematic deviations from 1 − α (e.g. 0.74 vs 0.70 at α = 0.3) are
+measurable with large M and are a subject for the sweeps.
+
+For the report: this is both the answer to the main purpose (α_c ≈ 0.5, estimated with
+uncertainty by the sweeps) and an independent check of the engine (simulation agrees
+with an analytical prediction from the core paper). It also explains why the critical
+scenario of A2 §3.3 ("large, ragged, holey" cluster, late containment) does not occur.
+
 ## 1. Changes from the assignments
 
 Every place where the implementation differs from Assignments 2–5 or from
@@ -35,6 +84,16 @@ of what changes you have made during the implementation phase".
 | D17 | Occupancy (O) is stored both in the state matrix and in Agents.jl's `GridSpaceSingle`; the overlap is checked by the OCL `Consistency` invariant after every event. | A4 §2 ("single owner"), A5 Fig. 2 | Using the A3 space type adds a second owner of "occupied"; checking the two against each other turns Invariant 2 into a runtime check. | Gard |
 | D18 | `capture_snapshots` in explore mode controls only output files; clusters sampled every τ regardless. | A3 §2.1, Table 1 | A3: run statistics are always produced, plots/animation only with the flag. | Gard |
 | D20 | Cut-off rules: stop before an event past `cutoff_time`; only real events count towards `cutoff_events`; a terminal state at the limit wins; cut-off runs fully recorded and reported separately. | spec §6, A3 §1.4, A4 §3.2 | The spec left the exact rules open; cut-off counts are also a diagnostic for choosing N and configs. | Gard |
+| D21 | Main purpose = A2's threshold estimate; µ/β dependence, N, cut-offs, clusters become secondary questions. Finding: p_span ≈ 1 − α, α_c ≈ 0.5 independent of N and µ/β. | A2 §1, A3 §1.1, §3.3 | Movement through R cells (A2) makes containment possible only by early extinction (Alemi Eq. 33). | Gard |
+| D22 | GIF plus three stills (PNG/PDF) instead of a full PNG sequence. | A3 Table 1 | 100–600 frames per run; the stills are what slides and report use. | Gard |
+| D23 | Colours: S white, R black, E light red, Z intense red (same hue for the same individual). | — | Readability; close to Alemi Fig. 6. | Gard |
+| D24 | Scenario α: spanning 0.2, contained 0.8. | A2 §3.1, §3.2 | Symmetric around α_c ≈ 0.5 (D21). | Gard |
+| D25 | Demo parameters N = 50, β = 1, ν = 1, τ = 0.5; µ chosen by comparing GIFs. | A2 §3, A3 §2.1 | Demo runs in seconds; µ only affects the look. | Gard |
+| D26 | p̂(α) plots show the prediction 1 − α. | A3 §2.1, §3.3 | Compare simulation with theory (D21). | Gard |
+| D27 | `scripts/scan.jl`: fast α scan at the demo parameters for critical α, seeds and scenario probabilities. | A2 §3.3, plan Phase 4 | Demo independent of batch mode (D7). | Gard |
+| D28 | Three A2 scenarios unchanged, plus an extra illustration at α = 1 showing the "ragged cluster" picture A2 expected at α_c; the 5 % cluster criterion moves there. | A2 §3.3, A1 §5–6 | At α_c ≈ 0.5 the outcome is decided in the first few events (D21); the long fight happens at the branching critical point β = κ. | Gard |
+| D29 | α = 1 illustration chosen by outbreak size (n_bites ≥ 5 % of N²), not cluster size. | A2 §1 (cluster definition), D28 | Clusters (E/Z only) stay ≤ 30 cells even in outbreaks of ~2000 bites, because kills leave R cells inside the outbreak. | Gard |
+| D30 | µ = 1 for the demo scenarios. | A3 §3.3 (µ/β ≈ 25 from Alemi) | µ changes neither p̂ nor the time to termination (µ = 0.1…100), only the cost: zombies only move into R cells behind the front. | Gard |
 | D8 | `scripts/demo.jl`, `scripts/scan.jl`, `scripts/analyse.jl` added next to `run.jl`; a sweep runs its analysis automatically. | A3 §2.1 | One-command demo and reproducible figures from a run folder. | Gard |
 
 Also note any difference between the code and the Assignment 5 class diagram or the
@@ -240,6 +299,21 @@ exactly one queue entry; before it, the next event time is read with
 `last(first(abmqueue(model)))` so the time cut-off stops before an event past it, and
 after it the terminal checks run only if a real event happened (counters changed).
 
+**Cluster search without clearing, `src/clusters.jl`, `cluster_sizes`:** a breadth-first
+search that starts only from agent cells (O(E + Z), not O(N²)). Instead of clearing a
+visited-matrix before every search, each search uses a new "stamp" number; a cell
+counts as visited iff `mark[i, j] == stamp`, so nothing is reset between searches.
+
+**Snapshots at exact multiples of τ, `src/replication.jl`, `take_snapshots!`:** before
+each event the loop records every snapshot time k·τ that lies before the next event
+time — the state cannot change between events, so this is the state "left by the last
+event before t" (A4 §3.1). Times are computed as k·τ, not by repeated addition, so they
+are exact multiples. Tested against a replay of the event trace.
+
+**Centred pictures (D31), `src/plots.jl`, `centred`:** `circshift(frame, (c − i₀, c − j₀))`
+moves the initial zombie's cell (i₀, j₀) to the centre cell c = N ÷ 2 + 1; on a torus
+this is only a choice of where to cut it for drawing.
+
 **Per-event check of the touched cells (D4, D17), `check_cell`:** compares the state
 matrix with Agents.jl's space, `cell(model, pos) == Occupied` ⇔
 `id_in_position(pos, model) != 0`, for the ≤ 2 cells an event changed; together with
@@ -270,6 +344,45 @@ Assignment 2 (trigger, processing, output), config file and seed, how the seed w
 chosen, what the run showed, paths to GIF / state-count plot / table, and any deviation
 from the expectation with an explanation.
 
+**Common setup (20 Nov, D24, D25, D30):** N = 50, β = 1, µ = 1, ν = 1, τ = 0.5; configs in
+`configs/scenarios/`, generated by `scripts/scan.jl --mu 1` (scan folder
+`results/setup/20261120-172514-scan-dac2`: 100 runs per α at α = 0.05…0.95, 1.0, 1.2).
+Scan estimate α_c ≈ 0.519 (linear interpolation of the 0.5 crossing; p̂ has SE ≈ 0.05
+per point, so ±≈0.05). Seeds: the first seed in scan order matching a rule fixed in
+advance (D15); the header of each config states rule, skipped seeds and probabilities.
+Run all with `julia --project=. scripts/demo.jl` (44 s from a fresh Julia start, mostly
+compilation; each simulation < 1 s). Figures: run folders under `results/explore/`
+(`lattice.gif`, `still_*.png/.pdf`, `state_counts.png/.pdf`), pictures centred on the
+initial zombie (D31).
+
+| Scenario (A2) | α | Seed (skipped) | Rule | p̂(span) at that α | P(rule) | Result |
+|---|---|---|---|---|---|---|
+| 1 Contained (α > α_c) | 0.80 | 1504 (3) | contained with ≥ 1 conversion | 0.18 ± 0.04 | 0.36 | contained at t = 3.1 after 2 bites, 3 kills |
+| 2 Spanning (α < α_c) | 0.20 | 301 (0) | spans | 0.80 ± 0.04 | 0.80 | spans at t = 56.2 (2 499 bites, 443 kills) |
+| 3 Critical (α ≈ α_c), seed A | 0.52 | 2101 (0) | spans | 0.62 ± 0.05 | 0.62 | spans at t = 83.4 (2 499 bites, 1 272 kills) |
+| 3 Critical (α ≈ α_c), seed B | 0.52 | 2104 (3) | contained | 0.62 ± 0.05 | 0.38 | contained at t = 0.2: the first zombie is killed in its first event |
+| Illustration α = 1 (D28, not a scenario) | 1.00 | 1941 (40) | contained with ≥ 125 bites (5 % of N², D29) | 0.02 ± 0.01 | 0.02 | contained at t = 119.6 after 151 bites, 152 kills |
+
+**Expectation vs result:**
+- *Contained (A2 §3.1):* "converts a handful of cells, small cluster in early snapshots,
+  shrinks, Z = 0 ∧ E = 0". Matches, but very short: contained runs at α = 0.8 end within
+  a few events (early extinction, §0); only 36 % of runs at α = 0.8 even show a
+  conversion.
+- *Spanning (A2 §3.2):* "cluster grows across successive snapshots until S = 0". Matches:
+  one compact front grows outward from the seed (still: `still_middle`), zombies and
+  removed cells mixed behind the front, exposed cells on the front.
+- *Critical (A2 §3.3):* the defining signature — same α, one seed spans, one is
+  contained, p̂ ≈ 0.5 — is reproduced (p̂ = 0.62 ± 0.05 at α = 0.52; the crossing lies
+  slightly higher, see §0 on the excess over 1 − α). The expected picture ("large,
+  ragged, holey region" that stalls and breaks through) does **not** occur at α_c: the
+  contained seed dies in its first event, the spanning one grows steadily. Explanation:
+  §0 (early extinction; containment after growth is practically impossible for α < 1).
+- *Illustration at α = 1 (β = κ):* this is where A2's critical picture appears — a
+  large outbreak (151 bites) whose region becomes mostly removed cells, with a few
+  zombies on its edge, that is still contained. α = 1 is the critical point of the
+  branching process (each lineage neither grows nor shrinks on average); by A2's
+  inequality it belongs to "contained" (p̂ = 0.02).
+
 ## 6. Evidence of correctness (report §6 "Discussion")
 
 Table of checks: fixture tests, invariant/fuzz tests, reproducibility, confrontation
@@ -293,6 +406,9 @@ expected, observed, SE / tolerance, pass, where the output is.
 | Stored clocks vs neighbourhood (D1) | every agent's `rate` = rate implied by its neighbourhood after every event | as expected (part of the fuzz) | exact | ✔ | `check_rates` |
 | Rate scaling, same seed (D13a) | ×2: identical events, times exactly halved; ×3: same events, t_end / 3 | as expected (10 seeds) | exact / ≈ | ✔ | `test/test_replication.jl` |
 | Cut-offs (D20) | event cut-off stops at exactly the limit; time cut-off gives the same path up to it and stops before the next event; terminal outcome wins at the limit | as expected | exact | ✔ | `test/test_replication.jl` |
+| Clusters (spec §8) | A5 Fig. 4 → [7]; single zombie, no zombie, R between agents → none; wrap-around cluster found; sizes sorted | as expected | exact | ✔ | `test/test_clusters.jl` |
+| Snapshots (A4 §3.1) | at exact multiples of τ plus t_end; counts equal a replay of the trace up to each snapshot time; frame colours match counts | as expected | exact | ✔ | `test/test_clusters.jl` |
+| Capturing does not change the run (D18) | same seed with/without capture and with any cluster interval K: same outcome, t_end, events | as expected | exact | ✔ | `test/test_clusters.jl` |
 | First event of the initial zombie (informal, ahead of Phase 5) | P(bite) = 1/(1+α) = 0.6667 at α = 0.5 | 0.6647 ± 0.0033 (20 000 seeds), z = −0.59 | 2 SE | ✔ | manual run 19 Nov |
 
 ## 7. Main results

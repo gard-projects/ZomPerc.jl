@@ -73,3 +73,25 @@ replication to its terminal state or cut-off.
 Gard reviewed the event functions (Phase 2) and the scheduler (Phase 3, added comments
 to the bite/kill/move branches of `fire_zombie!`) and had the branch logic and the
 clock update (`reschedule!`) explained.
+
+## 2026-11-20 — Phase 4 (explore mode, scenarios, demo)
+Claude Code: restored SSH key permissions; before coding ran scratch scans with the
+Phase 3 engine and found that p̂(α) ≈ 1 − α independent of N, µ/β and µ (early
+extinction, Alemi Eq. 33), tested the hypothesis (N, α ≥ 1, β, µ = 0.05) and explained
+it (incl. the 1/3 + 1/6 + 1/2 breakdown at α = 0.5 when asked); checked GIF export;
+found that the D28 cluster criterion cannot be met (R cells fragment clusters) and that
+µ only changes cost, not p̂ or duration (µ = 0.1…100); wrote clusters.jl, recording in
+the event loop (snapshots at exact τ multiples, K-event sampling, final sample),
+io.jl (run folders), plots.jl (GIF, stills, state counts, p̂(α) with 1 − α), explore.jl,
+scripts/scan.jl, scripts/demo.jl, the generated scenario configs, tests, and report
+notes §0 and §5.
+Gard: decided D21 (keep the model; main purpose = A2's threshold estimate, other
+questions secondary, to be tracked for the report), D22 (GIF + stills), D23 (colours:
+E and Z same hue, different intensity — his own proposal), D24 (α 0.2 / 0.8), D25
+(demo parameters; demo must show the theory in practice), D26 (1 − α line), D27
+(scan.jl), D28 (three scenarios + α = 1 illustration; the report should state that the
+ragged cluster does not appear at α_c, backed by experiment or theory), D29 (outbreak
+size criterion), D30 (µ = 1, after asking whether the behaviour holds for all µ), D31
+(centred pictures, after asking whether the split occurs for any seed position);
+corrected the description of the project purpose (A2's threshold estimate is the main
+purpose) and questioned the claim that surviving the first event implies spanning.

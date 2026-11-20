@@ -35,16 +35,16 @@ function main(args::AbstractVector{<:AbstractString} = ARGS)
     end
     show(stdout, MIME("text/plain"), cfg)
     println(stdout)
-    return dispatch(cfg)
+    return dispatch(cfg, parsed["config"])
 end
 
-# The simulation itself is built in Phases 3 (replication), 4 (explore) and 6 (sweep).
-function dispatch(::ExploreConfig)
-    println(stdout, "Config is valid. Explore mode is not implemented yet (Phase 4).")
+function dispatch(cfg::ExploreConfig, path::AbstractString)
+    run_explore(cfg, path)
     return 0
 end
 
-function dispatch(::SweepConfig)
+# Sweep mode is built in Phase 6.
+function dispatch(::SweepConfig, ::AbstractString)
     println(stdout, "Config is valid. Sweep mode is not implemented yet (Phase 6).")
     return 0
 end

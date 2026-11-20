@@ -18,16 +18,20 @@ export is_spanning, is_contained
 export EventKind, BiteEvent, KillEvent, MoveEvent, ConversionEvent, EventRecord
 export ReplicationResult, run_replication, run_model!, start_clocks!, n_events
 export recent_events, check_rates
+export cluster_sizes, Series, frame
+export run_explore, results_root, new_run_dir, result_row, plot_span_probability
 
 include("types.jl")
 include("config.jl")
 include("cli.jl")
-include("io.jl")
 include("model.jl")
 include("events.jl")
 include("scheduler.jl")
+include("clusters.jl")
 include("replication.jl")
 include("observables.jl")
+include("io.jl")
+include("plots.jl")
 include("explore.jl")
 include("batch.jl")
 include("analysis.jl")

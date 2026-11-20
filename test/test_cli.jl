@@ -13,10 +13,19 @@ end
 @testset "cli" begin
     configs = joinpath(@__DIR__, "..", "configs")
 
-    code, out, _ = run_main(["--config", joinpath(configs, "explore.toml")])
-    @test code == 0
-    @test occursin("Explore run → results/explore", out)
-    @test occursin("κ = 0.5", out)
+    # Explore mode runs a simulation; use a small config and a temporary results folder.
+    mktempdir() do root
+        small = joinpath(root, "small.toml")
+        write(small, replace(read(joinpath(configs, "explore.toml"), String),
+                             "N = 100" => "N = 10", "capture_snapshots = true" =>
+                             "capture_snapshots = false"))
+        code, out, _ = withenv(() -> run_main(["--config", small]), "ZOMPERC_RESULTS" => root)
+        @test code == 0
+        @test occursin("Explore run → results/explore", out)
+        @test occursin("κ = 0.5", out)
+        @test occursin("Outcome: ", out) && occursin("time to termination", out)
+        @test length(readdir(joinpath(root, "explore"))) == 1
+    end
 
     code, out, _ = run_main(["--config", joinpath(configs, "sweep.toml")])
     @test code == 0

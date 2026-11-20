@@ -40,6 +40,8 @@ function fire!(agent::Individual, model)
 end
 
 function fire_conversion!(model, agent::Individual, t)
+    lat = abmproperties(model)
+    lat.record_latent && push!(lat.latent, (agent.t_created, t))
     convert!(model, agent)
     record_event!(model, EventRecord(t, ConversionEvent, agent.id, agent.pos, agent.pos))
     # A conversion leaves M(y) = O, so no neighbour is affected (A4 Table 3).

@@ -198,6 +198,124 @@ diagnostic in their own right, e.g. in the N mini-experiment (spec §14) to reco
 lattice sizes or configurations that do not finish within the budget, and when
 choosing configs.
 
+## D21 — Purpose after the early-extinction finding   (2026-11-20, decided by Gard)
+Finding (scratch scans before Phase 4, Phase 3 engine): p̂(α) ≈ 1 − α for α < 1 and
+≈ 0 for α ≥ 1; the same for N = 20, 50, 100, for β = 0.25, 1, 16 (µ/β = 100 … 1.6) and
+for µ = 25, 1, 0.05; every contained run died within its first few events (median 0
+bites, at most 18). Explanation: zombies move through R cells (A2), so an outbreak that
+survives early stochastic extinction is never walled in and always takes over; the
+extinction probability of one zombie's lineage is α (Alemi et al. Eq. 32–33), hence
+p_span ≈ 1 − α and α_c ≈ 0.5. The static-lattice percolation threshold (0.437) applies
+only for µ = 0, which A4 excludes.
+Options considered: (a) keep the model, report the finding, sweeps estimate α_c and
+test p ≈ 1 − α; (b) change the model so R blocks movement (percolation-type threshold,
+new terminal rule, changes to A2/A4 and Phases 2–3); (c) redefine "span" (does not help:
+survival implies takeover).
+Decision: (a). The main purpose stays A2's: estimate α_c (spanning probability 0.5)
+with uncertainty. Dependence on parameters (µ/β, ν/β), lattice size N, cut-offs and
+cluster behaviour are secondary questions. Spec §1 reworded accordingly.
+Consequences for the spec/report: a central result and discussion point of the report
+(REPORT_NOTES §0 "Purpose and the early-extinction finding"). Affects the critical
+scenario (no late containment; D15's 5 % criterion must be revisited), the α values of
+the scenarios, and the Phase 7 fit (the curve is close to linear, not logistic) — to be
+settled in the next rounds.
+
+## D22 — GIF plus stills instead of a PNG sequence   (2026-11-20, decided by Gard)
+Question: A3 Table 1 lists a PNG image sequence compiled into a GIF (100–600 frames per
+run).
+Decision: write the GIF and three stills (first, middle, last snapshot) as PNG (slides)
+and PDF (report); no full PNG sequence.
+Consequences for the spec/report: change from A3 Table 1.
+
+## D23 — Colours of S, E, Z, R   (2026-11-20, decided by Gard)
+Decision: S white (#FFFFFF), R black (#000000); E and Z share a red hue because they are
+the same individual before and after conversion: E light red (#F4A3A3), Z intense dark
+red (#B2182B). A legend is shown in the GIF and the stills. (Close to Alemi et al.
+Fig. 6: susceptible white, zombie red, removed black.)
+Consequences for the spec/report: none beyond the figures.
+
+## D24 — α of the contained and spanning scenarios   (2026-11-20, decided by Gard)
+Decision: `configs/scenarios/spanning.toml` α = 0.2 (p_span ≈ 0.8),
+`configs/scenarios/contained.toml` α = 0.8 (p_span ≈ 0.2), symmetric around
+α_c ≈ 0.5 (D21). Seeds per D15 (contained: ≥ 1 conversion, A2 §3.1).
+
+## D25 — Demo parameters   (2026-11-20, decided by Gard)
+Decision: N = 50, β = 1, ν = 1, τ = 0.5 for all scenarios (a spanning run takes ≈ 0.3 s
+and gives 100–180 frames). µ does not change p_span (D21) but changes how the outbreak
+looks; it is chosen after comparing GIFs at µ = 25 and µ = 1. Requirement from Gard: the
+demo must show the intended simulation behaviour and how the theory (D21) works in
+practice.
+
+## D26 — Reference line 1 − α in p̂(α) plots   (2026-11-20, decided by Gard)
+Decision: every p̂(α) plot (scan, sweeps) shows the dashed prediction 1 − α, labelled
+"early extinction (Alemi et al. Eq. 33)".
+
+## D27 — `scripts/scan.jl`   (2026-11-20, decided by Gard)
+Decision: a fast threaded α scan at the demo parameters (D25): α = 0.05, 0.10, …, 0.95
+plus 1.0 and 1.2, M = 100 per α, output to `results/setup/scan-<id>/` (CSV per run,
+p̂ ± SE table, p̂(α) plot with the 1 − α line, D26). Uses: (1) the α of `critical.toml`
+(0.5 crossing by linear interpolation), (2) the seeds of all scenario configs (D15),
+(3) the evidence for the critical scenario (p̂ ≈ 0.5 ± SE) and each scenario's outcome
+probability (D15), (4) a p̂(α) plot for the 23 Nov meeting. Re-run whenever the demo
+parameters change. Not used for the final α_c estimate (sweeps, Phases 6–8).
+
+## D28 — Three scenarios plus an illustration at α = 1   (2026-11-20, decided by Gard)
+Question: in our model the critical scenario's coin flip (A2 §3.3 definition, α ≈ α_c)
+occurs, but A2's expected picture of it ("large, ragged, holey region" that stalls and
+breaks through) does not: at α ≈ 0.5 contained runs die within a few events and
+spanning runs grow steadily (D21). That picture appears at α ≈ 1 (β = κ, the critical
+point of the branching process), where long outbreaks rise and fall and are still
+contained; by A2's inequality α = 1 > α_c belongs to "contained".
+Options considered: (i) three scenarios only, mismatch explained in the report; (ii)
+three scenarios plus one extra illustration at α = 1, labelled as not a scenario.
+Decision: (ii). Scenarios exactly as A2 defines them (contained α = 0.8, spanning
+α = 0.2, critical at the scan's α_c ≈ 0.5 with two seeds and p̂ ≈ 0.5). Extra
+illustration `configs/scenarios/critical_branching.toml` at α = 1: seed = first
+contained run whose max cluster reached ≥ 5 % of N² (this replaces the 5 % criterion
+D15 had attached to the critical contained run, which cannot occur at α_c).
+Consequences for the spec/report: the report states that the intended "ragged
+cluster" is not produced at the critical threshold, backed by experiment (scan,
+contained runs ≤ 18 bites at α < 1; the α = 1 illustration) and theory (branching
+argument, D21).
+
+## D29 — Criterion of the α = 1 illustration: outbreak size   (2026-11-20, decided by Gard)
+Question: D28 picked the α = 1 illustration as the first contained run whose max
+cluster reached ≥ 5 % of N². In 5 100 runs (N = 50, µ = 25) none did: at α = 1 every
+kill leaves an R cell inside the outbreak region, so clusters (E/Z cells only, A2 §1)
+stay ≤ 30 cells even when 1 953 individuals were bitten (same at µ = 1).
+Options considered: (a) outbreak size: n_bites ≥ 5 % of N²; (b) cluster criterion
+with a smaller threshold.
+Decision: (a). The illustration is the first contained run (in scan order) with
+n_bites ≥ 5 % of N² (125 at N = 50); 4.4 % of contained runs at α = 1 qualify. This is
+the outbreak size s of Alemi et al. §IV.
+Consequences for the spec/report: replaces D28's cluster criterion. Report: our
+cluster definition (A2: E/Z cells, R excluded) stays small even in large outbreaks,
+because kills leave R cells inside the outbreak region; outbreak size (bites) is the
+better measure of how far an outbreak got.
+
+## D30 — µ = 1 for the demo scenarios   (2026-11-20, decided by Gard)
+Question: which µ for the demo (D25)?
+Facts (N = 50, α = 0.2, 200 runs per µ): p̂ = 0.75–0.81 for µ = 0.1, 1, 5, 25, 100 (all
+within noise); mean time to termination 58.6–62.2; events per spanning run 8.7·10³,
+3.6·10⁴, 1.6·10⁵, 7.7·10⁵, 3.1·10⁶ (moves 37 % → 99.8 %). The two GIFs at µ = 25 and
+µ = 1 look alike. Reason: zombies can only move into R cells, which exist only behind
+the front, so movement shuffles zombies inside the outbreak region and the front
+advances only by bites.
+Decision: µ = 1 for all demo scenarios (re-run `scan.jl --mu 1`). µ for the sweeps is
+decided in Phase 8; µ mainly changes the cost there.
+Consequences for the spec/report: the µ comparison and its explanation are a result
+for the secondary question on parameter dependence.
+
+## D31 — Lattice pictures centred on the initial zombie   (2026-11-20, decided by Gard)
+Question: the seed cell is uniform over the lattice, so on the torus an outbreak is
+usually drawn split into two (seed near an edge) or four (near a corner) pieces.
+Decision: every frame (GIF and stills) is drawn shifted periodically so that the
+initial zombie's cell is in the centre; axes are labelled as offsets from that cell and
+the caption says so. A change of view only: the simulation, the CSV coordinates and
+all results are unchanged (a torus has no edges; centring chooses the cut furthest
+from the seed).
+Consequences for the spec/report: figure captions mention the centring.
+
 ## D10 — Reference value of α_c   (2026-11-17, decided by Gard)
 Question: spec §9.3 (copied from A4 §3.3) gave α_c = 0.437344654(21).
 Decision: use the paper's value, α_c = 0.43734613(57) (Alemi et al. 2015, §IV and
