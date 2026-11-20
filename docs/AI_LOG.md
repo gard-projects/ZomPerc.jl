@@ -126,3 +126,17 @@ threads identical; SIGINT after 25 s and resume: 6000 distinct rows) and wrote t
 Gard: decided D40 (explicit --resume from the copied config), D41 (round-robin order),
 D42 (summary incl. outbreak size and early-extinction share); approved the technical
 calls; decided D39 (keep "inconclusive" and report the investigation).
+
+## 2026-11-20 — Gard's summary of the day (Phases 4–6)
+Phase 4 got the exploratory mode working: running a simulation from a config with
+snapshots and cluster measurements recorded during the run, and plotting the
+executions as a GIF and as snapshots at three points (first, middle, last) plus the
+state counts. It also added the α scan that chooses the scenario seeds, and before
+coding the scans revealed the early-extinction finding (p̂ ≈ 1 − α, D21).
+Phase 5 verified the model statistically: checks that the random choices follow the
+intended probabilities (bite vs kill, latent period, rate scaling, zombie movement),
+and a comparison with a plain Gillespie implementation to make sure the Next-Reaction
+implementation works as expected.
+Phase 6 implemented batch mode, which the analysis needs: many replications over a
+grid of β and α, numbers only (no visualisation), as defined in the assignments, with
+results written as they finish and the possibility to resume.
