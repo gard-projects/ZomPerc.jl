@@ -103,6 +103,10 @@ of what changes you have made during the implementation phase".
 | D36 | p̂ ≈ 1 − α treated as a result, not a pass/fail check. | — | The formula is an approximation on the lattice. | Gard |
 | D37 | Static-limit check (µ = 0) after Phases 6–7. | A3 §3.3, D9 | Batch and analysis first; the check explains D21's mechanism. | Gard |
 | D38 | Pass rule: \|z\| < 2 pass; 2–3 re-run once with 4× samples; ≥ 3 fail; all z reported. | spec §9.2, A4 §3.3 | ≈ 10 checks would give a chance failure at 2 SE with ≈ 40 % probability. | Gard |
+| D39 | An "inconclusive" check keeps that label; a targeted investigation (≥ 10× samples, reference simulator) is reported next to it. | spec §9.2 | A rule fixed in advance is not relabelled after seeing the result. | Gard |
+| D40 | Explicit resume `run.jl --resume <folder>` using the folder's copied config. | A3 §3.2 ("loss") | Resuming is deliberate and cannot change grid or seeds. | Gard |
+| D41 | Round-robin order of replications. | A3 §3.2 | A sweep stopped early still gives a usable p̂(α) curve. | Gard |
+| D42 | Summary adds mean outbreak size and the share of runs contained within 5 confrontations. | spec §11, A3 Table 1 | Supports the secondary questions and D21. | Gard |
 | D8 | `scripts/demo.jl`, `scripts/scan.jl`, `scripts/analyse.jl` added next to `run.jl`; a sweep runs its analysis automatically. | A3 §2.1 | One-command demo and reproducible figures from a run folder. | Gard |
 
 Also note any difference between the code and the Assignment 5 class diagram or the
@@ -210,6 +214,11 @@ source `src/core/model_event_queue.jl`, `src/simulations/step_eventqueue.jl`,
   von Neumann neighbours with periodic wrap at the lattice edge.
 - The documentation calls the default timing "Gillespie"-like, but it is not exact once
   rates depend on the neighbourhood; this is easy to miss without reading the source.
+
+**Phase 6 note (2026-11-20):** sweep throughput on the 8-core Coder server with µ = 1:
+≈ 200 replications/s at N = 20 and ≈ 130/s at N = 100 (α = 0.3–0.7, β = 1 and 4). The
+cost per spanning run grows with N² and with µ (D30), so µ = 1 sweeps are cheap; input
+for the N mini-experiment (Phase 8).
 
 **Phase 5 note (2026-11-20):** the independent Gillespie simulator (`src/reference.jl`)
 is ≈ 60 lines and needs no Agents.jl at all; at N = 8 it is fast enough for thousands of
@@ -328,6 +337,27 @@ are exact multiples. Tested against a replay of the event trace.
 moves the initial zombie's cell (i₀, j₀) to the centre cell c = N ÷ 2 + 1; on a torus
 this is only a choice of where to cut it for drawing.
 
+**Parallel sweep with crash-safe output (D40, D41, D6), `src/batch.jl`, `run_sweep`:**
+the replications to run are a list in round-robin order; every thread takes the next
+index from an atomic counter, runs that replication with its own model and RNG, and
+appends one CSV line under a lock, flushing it at once:
+
+```julia
+worker() = while !stop[]
+    i = Threads.atomic_add!(next, 1)       # next task, no two threads get the same
+    i > length(tasks) && break
+    b, a, k = tasks[i]
+    r = runner(cfg, b, a, k)
+    lock(file_lock) do
+        println(file, csv_row(cfg, b, a, k, r)); flush(file)
+    end
+end
+```
+(error handling omitted). A row is either complete or, after a crash, a half line
+without a newline, which `completed_pairs!` cuts off before resuming; the (j, k) pairs
+already present are skipped. Results do not depend on the thread count because every
+replication's RNG is seeded from (j, k) alone (D2).
+
 **Per-event check of the touched cells (D4, D17), `check_cell`:** compares the state
 matrix with Agents.jl's space, `cell(model, pos) == Occupied` ⇔
 `id_in_position(pos, model) != 0`, for the ≤ 2 cells an event changed; together with
@@ -424,6 +454,10 @@ expected, observed, SE / tolerance, pass, where the output is.
 | Snapshots (A4 §3.1) | at exact multiples of τ plus t_end; counts equal a replay of the trace up to each snapshot time; frame colours match counts | as expected | exact | ✔ | `test/test_clusters.jl` |
 | Capturing does not change the run (D18) | same seed with/without capture and with any cluster interval K: same outcome, t_end, events | as expected | exact | ✔ | `test/test_clusters.jl` |
 | First event of the initial zombie (informal, ahead of Phase 5) | P(bite) = 1/(1+α) = 0.6667 at α = 0.5 | 0.6647 ± 0.0033 (20 000 seeds), z = −0.59 | 2 SE | ✔ | manual run 19 Nov |
+
+| Batch: thread independence (plan Phase 6) | tiny sweep (N = 20, 2 β × 5 α × M = 20) on 1 and 8 threads gives identical rows | identical in all columns except wall time | exact | ✔ | manual run 20 Nov; `test/test_batch.jl` (each row = single replication with its seed) |
+| Batch: resume (D40) | Ctrl-C (SIGINT) after 25 s of a 6 000-replication sweep, then `--resume` | stopped cleanly at 2 070; resume ran 3 930; 6 000 rows, all (j, k) distinct; second resume reports "complete"; half-written last line cut off (test) | exact | ✔ | manual run 20 Nov; `test/test_batch.jl` |
+| Batch: abort on error (D6) | injected InvariantViolation stops the sweep, `errors.log` with grid point, k, seed, error | as expected | exact | ✔ | `test/test_batch.jl` |
 
 **Phase 5 statistical checks (20 Nov, `scripts/verify.jl`, output
 `results/setup/20261120-verify/checks.csv`; pass rule D38: |z| < 2 pass, 2 ≤ |z| < 3

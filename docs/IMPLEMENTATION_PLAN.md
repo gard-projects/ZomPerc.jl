@@ -32,8 +32,8 @@ table is updated at the end of every phase.
 | 2 Lattice, state matrix, rates | **done** | 19 Nov | `4ec3d31` | 407 tests; Λ = 6.0, 5.5, 0.0, 126.0 fixtures pass; D17–D19 decided |
 | 3 Event engine, replication | **done** | 19 Nov | `90ee1e0` | 2110 tests; D20 decided; fuzz 3120 runs with all checks, 0 violations |
 | 4 Explore mode, scenario demos | **done** | 20 Nov | `69df5f2` | 2282 tests; demo runs all scenarios with one command (44 s); D21–D31 decided; early-extinction finding; accepted by Gard (GIFs reviewed 20 Nov) |
-| 5 Statistical verification | **done** (pending D39 on the inconclusive check) | 20 Nov | see git log | 2490 tests; verify.jl: 10 of 11 checks pass, confrontation α = 0.3 inconclusive → no bias in 240 000 runs; D35–D38 |
-| 6 Batch mode | to do | | | |
+| 5 Statistical verification | **done** | 20 Nov | `15015ef` | 2490 tests; verify.jl: 10 of 11 checks pass, confrontation α = 0.3 inconclusive → no bias in 240 000 runs; D35–D38 |
+| 6 Batch mode | **done** | 20 Nov | see git log | 2515 tests; 1 vs 8 threads identical; interrupt + resume without duplicates; D39–D42 |
 | 7 Analysis and figures | to do | | | |
 | 8 Experiments (with Gard) | to do | | | can start once 6–7 are done |
 

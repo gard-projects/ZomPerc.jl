@@ -3,7 +3,8 @@ using ZomPerc: cell
 using Agents
 using Test
 using TOML
-using CSV, DataFrames
+using CSV, DataFrames, Dates
+using ZomPerc: ReplicationFailure
 
 @testset "ZomPerc" begin
     include("test_types.jl")
@@ -15,4 +16,5 @@ using CSV, DataFrames
     include("test_clusters.jl")
     include("test_explore.jl")
     include("test_statistics.jl")
+    include("test_batch.jl")
 end

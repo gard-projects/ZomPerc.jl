@@ -23,6 +23,7 @@ export run_explore, results_root, new_run_dir, result_row, plot_span_probability
 export reference_replication, CheckResult, zvalue, apply_pass_rule
 export check_confrontation, check_latent, check_rate_scaling, check_msd, msd_displacements
 export check_against_reference
+export run_sweep, sweep_summary, run_one
 
 include("types.jl")
 include("config.jl")

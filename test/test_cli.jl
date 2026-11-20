@@ -27,10 +27,19 @@ end
         @test length(readdir(joinpath(root, "explore"))) == 1
     end
 
-    code, out, _ = run_main(["--config", joinpath(configs, "sweep.toml")])
-    @test code == 0
-    @test occursin("124 grid points, 62000 replications", out)
-    @test occursin("seeds 12346 … 74345", out)
+    # The sweep summary is printed before running; run a tiny sweep, not sweep.toml.
+    mktempdir() do root
+        code, out, _ = withenv(() -> run_main(["--config", joinpath(configs, "tests", "tiny_sweep.toml")]),
+                               "ZOMPERC_RESULTS" => root)
+        @test code == 0
+        @test occursin("10 grid points, 200 replications", out)
+        @test occursin("Summary per grid point", out)
+        dir = only(readdir(joinpath(root, "batch"); join = true))
+        code, out, _ = run_main(["--resume", dir])
+        @test code == 0 && occursin("already complete", out)
+    end
+    code, _, err = run_main(["--config", "a.toml", "--resume", "b"])
+    @test code == 2 && occursin("exactly one", err)
 
     mktempdir() do dir
         path = joinpath(dir, "kappa.toml")

@@ -366,6 +366,39 @@ per check; every z (including the first result of a re-run) is reported in the
 evidence table.
 Consequences for the spec/report: report §6 evidence table lists z-values and re-runs.
 
+## D39 — "Inconclusive" checks   (2026-11-20, decided by Gard)
+Question: D38 did not say what happens when the re-run lands at 2 ≤ |z| < 3 again
+(the confrontation check at α = 0.3: z = −2.03, re-run −2.19).
+Options considered: (a) keep the rule's outcome "inconclusive" and report the follow-up
+investigation separately; (b) relabel it "pass after investigation".
+Decision: (a). The outcome of a rule fixed in advance is not changed after seeing the
+result. Addition to D38 for future checks: "inconclusive" → a targeted investigation
+with ≥ 10× the samples and a comparison with the reference simulator (D35); both are
+reported. For this check: no detectable bias in 240 000 runs (REPORT_NOTES §6).
+
+## D40 — Resuming a sweep   (2026-11-20, decided by Gard)
+Decision: explicit `run.jl --resume results/<category>/<folder>`. It reads the config
+copied into that folder (never the one in configs/), so grid and seeds cannot change
+(D2), skips every (j, k) already in `replications.csv`, discards a half-written last line
+from a crash, and appends the rest.
+
+## D41 — Order of replications in a sweep   (2026-11-20, decided by Gard)
+Decision: round-robin — k = 1 for every grid point, then k = 2, … — so a sweep stopped
+early still has about the same number of replications at every (β, α) and gives a usable
+p̂(α) curve with larger error bars. Seeds and results do not depend on the order (D2).
+
+## D42 — Summary per grid point   (2026-11-20, decided by Gard)
+Decision: per (β, α): n terminated, n spanning, p̂, SE, n cut off, mean time to
+termination, mean max cluster size (spec §11), plus mean outbreak size (bites), mean
+outbreak size of contained runs, and the fraction of runs contained within their first
+5 confrontations (direct measure of early extinction, D21).
+
+Technical calls approved with D40–D42: replications on all threads with per-replication
+model and RNG, CSV writes serialised by a lock and flushed per row; progress line every
+30 s; Ctrl-C stops cleanly (resume with --resume); an InvariantViolation in any thread
+stops all and writes errors.log with (j, k), seed, error and the last 50 events (D6);
+1 and 8 threads must give identical rows; full analysis after a sweep comes in Phase 7.
+
 ## D10 — Reference value of α_c   (2026-11-17, decided by Gard)
 Question: spec §9.3 (copied from A4 §3.3) gave α_c = 0.437344654(21).
 Decision: use the paper's value, α_c = 0.43734613(57) (Alemi et al. 2015, §IV and

@@ -15,7 +15,8 @@ function main(args::AbstractVector{<:AbstractString} = ARGS)
     @add_arg_table! settings begin
         "--config"
             help = "path to a TOML configuration file (mode = \"explore\" or \"sweep\")"
-            required = true
+        "--resume"
+            help = "resume an interrupted sweep from its run folder (uses the config copied there, D40)"
     end
     parsed = try
         parse_args(args, settings)
@@ -26,6 +27,14 @@ function main(args::AbstractVector{<:AbstractString} = ARGS)
         return 2
     end
     parsed === nothing && return 0   # --help was printed
+    if (parsed["config"] === nothing) == (parsed["resume"] === nothing)
+        println(stderr, "error: give exactly one of --config <file> or --resume <run folder>")
+        ArgParse.show_help(stderr, settings; exit_when_done = false)
+        return 2
+    end
+    if parsed["resume"] !== nothing
+        return resume(parsed["resume"])
+    end
     cfg = try
         load_config(parsed["config"])
     catch err
@@ -43,8 +52,28 @@ function dispatch(cfg::ExploreConfig, path::AbstractString)
     return 0
 end
 
-# Sweep mode is built in Phase 6.
-function dispatch(::SweepConfig, ::AbstractString)
-    println(stdout, "Config is valid. Sweep mode is not implemented yet (Phase 6).")
-    return 0
+function dispatch(cfg::SweepConfig, path::AbstractString)
+    dir = run_sweep(cfg, path)
+    return isfile(joinpath(dir, "errors.log")) ? 1 : 0
+end
+
+# D40: resume from the config copied into the run folder, never from configs/.
+function resume(dir::AbstractString)
+    path = joinpath(dir, "config.toml")
+    isfile(path) || (println(stderr, "error: no config.toml in ", dir); return 1)
+    cfg = try
+        load_config(path)
+    catch err
+        err isa ConfigError || rethrow()
+        println(stderr, "error: ", err.msg)
+        return 1
+    end
+    cfg isa SweepConfig ||
+        (println(stderr, "error: ", dir, " is not a sweep folder"); return 1)
+    isfile(joinpath(dir, "summary.csv")) &&
+        (println(stdout, "This sweep is already complete: ", dir); return 0)
+    show(stdout, MIME("text/plain"), cfg)
+    println(stdout)
+    run_sweep(cfg, path; resume_dir = dir)
+    return isfile(joinpath(dir, "errors.log")) ? 1 : 0
 end

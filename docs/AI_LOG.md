@@ -115,3 +115,14 @@ unbiased, ran 240 000 more runs (no bias, z = +1.12 and +0.47) and checked the S
 calibration in blocks; reported everything in the evidence table.
 Gard: decided D35 (reference simulator), D36 (1 − α is a result, not a check), D37
 (static check after Phases 6–7), D38 (pass rule, after asking for an explanation).
+
+## 2026-11-20 — Phase 6 (batch mode)
+Claude Code: grilling round (Q41–Q43) with the technical calls listed; wrote
+src/batch.jl (round-robin task list, atomic task counter on all threads, locked and
+flushed CSV rows, crash-safe resume, clean Ctrl-C, abort with errors.log, summary per
+grid point) and --resume in the CLI; ran the plan's acceptance tests by hand (1 vs 8
+threads identical; SIGINT after 25 s and resume: 6000 distinct rows) and wrote tests
+(including an injected failure for D6 and the task order).
+Gard: decided D40 (explicit --resume from the copied config), D41 (round-robin order),
+D42 (summary incl. outbreak size and early-extinction share); approved the technical
+calls; decided D39 (keep "inconclusive" and report the investigation).

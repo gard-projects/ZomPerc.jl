@@ -1,0 +1,10 @@
+# Tiny sweep for the Phase 6 acceptance test (plan: N = 20, 2 β, 5 α, M = 20).
+mode = "sweep"
+betas = [1.0, 4.0]
+alphas = { start = 0.3, stop = 0.7, step = 0.1 }
+mu = 1.0
+nu = 1.0
+N = 20
+M = 20
+base_seed = 777
+cutoff_events = 10_000_000
