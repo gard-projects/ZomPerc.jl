@@ -339,6 +339,33 @@ N ≤ 60 (all demo scenarios), to tell neighbouring susceptibles apart and show 
 zombie has four neighbours; no grid lines for larger N, where they would cover the
 cells (Alemi et al. do not draw them for large lattices either).
 
+## D35 — Independent Gillespie reference implementation   (2026-11-20, decided by Gard)
+Decision: Phase 5 adds a deliberately simple Gillespie direct-method simulator (all
+rates recomputed after every event; no queue, no rescaling, no shared engine code) and
+compares the distributions of outcome, time to termination and bite/kill counts with
+the D1 engine at small N. Agreement shows that the scheduler as a whole (lazy deletion,
+Gibson–Bruck rescaling, A4 Table 3) is exact.
+
+## D36 — p̂ ≈ 1 − α is a result, not a correctness check   (2026-11-20, decided by Gard)
+Decision: 1 − α is an approximation (independent lineages), so a real lattice effect
+must not count as a bug. Phase 5 contains only checks with exact predictions; the
+comparison with 1 − α is reported and discussed as a result in Phases 7–8 (D21, D26).
+
+## D37 — Static check after Phases 6–7   (2026-11-20, decided by Gard)
+Decision: the optional static-limit check (D9 b; µ = 0, large ν, percolation threshold
+≈ 0.437 expected) is done after Phases 6–7 if time allows. D21 makes it more valuable:
+it would show the mechanism (walled-in zombies) that movement removes.
+
+## D38 — Pass rule for statistical checks   (2026-11-20, decided by Gard)
+Question: spec §9.2 accepts deviations within ≈ 2 SE; with ≈ 10 checks, the chance that
+at least one exceeds 2 SE by chance alone is ≈ 40 %.
+Decision (fixed before any result is seen): z = (measured − expected)/SE.
+|z| < 2 → pass; 2 ≤ |z| < 3 → re-run that check once with 4× the samples and new seeds
+(SE halves) and judge by the new z; |z| ≥ 3 → fail, look for a bug. At most one re-run
+per check; every z (including the first result of a re-run) is reported in the
+evidence table.
+Consequences for the spec/report: report §6 evidence table lists z-values and re-runs.
+
 ## D10 — Reference value of α_c   (2026-11-17, decided by Gard)
 Question: spec §9.3 (copied from A4 §3.3) gave α_c = 0.437344654(21).
 Decision: use the paper's value, α_c = 0.43734613(57) (Alemi et al. 2015, §IV and

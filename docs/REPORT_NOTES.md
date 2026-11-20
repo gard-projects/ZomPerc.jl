@@ -99,6 +99,10 @@ of what changes you have made during the implementation phase".
 | D32 | Scan with M = 400 per α. | D27 | SE ≈ 0.025 instead of 0.05; more precise α_c and scenario probabilities. | Gard |
 | D33 | Readable run folder names `<date>-<config name>-seed<seed>`. | A3 §3.1, spec §13 | The time and random hex were not interpretable. | Gard |
 | D34 | Grid lines between cells for N ≤ 60. | — | Shows neighbouring cells and the 4-neighbourhood at demo size. | Gard |
+| D35 | Independent Gillespie direct-method simulator as a cross-check of the scheduler. | A4 §3.3, spec §9.2 | Tests the D1 machinery as a whole. | Gard |
+| D36 | p̂ ≈ 1 − α treated as a result, not a pass/fail check. | — | The formula is an approximation on the lattice. | Gard |
+| D37 | Static-limit check (µ = 0) after Phases 6–7. | A3 §3.3, D9 | Batch and analysis first; the check explains D21's mechanism. | Gard |
+| D38 | Pass rule: \|z\| < 2 pass; 2–3 re-run once with 4× samples; ≥ 3 fail; all z reported. | spec §9.2, A4 §3.3 | ≈ 10 checks would give a chance failure at 2 SE with ≈ 40 % probability. | Gard |
 | D8 | `scripts/demo.jl`, `scripts/scan.jl`, `scripts/analyse.jl` added next to `run.jl`; a sweep runs its analysis automatically. | A3 §2.1 | One-command demo and reproducible figures from a run folder. | Gard |
 
 Also note any difference between the code and the Assignment 5 class diagram or the
@@ -206,6 +210,11 @@ source `src/core/model_event_queue.jl`, `src/simulations/step_eventqueue.jl`,
   von Neumann neighbours with periodic wrap at the lattice edge.
 - The documentation calls the default timing "Gillespie"-like, but it is not exact once
   rates depend on the neighbourhood; this is easy to miss without reading the source.
+
+**Phase 5 note (2026-11-20):** the independent Gillespie simulator (`src/reference.jl`)
+is ≈ 60 lines and needs no Agents.jl at all; at N = 8 it is fast enough for thousands of
+runs, but it rebuilds the full event list after every event (O(N²)), which is exactly
+the cost the EventQueueABM + Next-Reaction design avoids for large N.
 
 **Phase 3 findings (2026-11-19):**
 - `add_event!(agent, idx, Δt, model)` stores `Δt + abmtime(model)`, which need not round
@@ -415,6 +424,41 @@ expected, observed, SE / tolerance, pass, where the output is.
 | Snapshots (A4 §3.1) | at exact multiples of τ plus t_end; counts equal a replay of the trace up to each snapshot time; frame colours match counts | as expected | exact | ✔ | `test/test_clusters.jl` |
 | Capturing does not change the run (D18) | same seed with/without capture and with any cluster interval K: same outcome, t_end, events | as expected | exact | ✔ | `test/test_clusters.jl` |
 | First event of the initial zombie (informal, ahead of Phase 5) | P(bite) = 1/(1+α) = 0.6667 at α = 0.5 | 0.6647 ± 0.0033 (20 000 seeds), z = −0.59 | 2 SE | ✔ | manual run 19 Nov |
+
+**Phase 5 statistical checks (20 Nov, `scripts/verify.jl`, output
+`results/setup/20261120-verify/checks.csv`; pass rule D38: |z| < 2 pass, 2 ≤ |z| < 3
+re-run once with 4× samples and new seeds, |z| ≥ 3 fail).** z = (observed − expected)/SE.
+
+| Check | Expected | Observed | SE | z | n | Verdict |
+|---|---|---|---|---|---|---|
+| Confrontation P(bite) at α = 0.3 (N = 20, 200 runs) | 0.76923 | 0.76601 | 0.00159 | −2.03 | 70 357 confr. | re-run |
+| … re-run, 800 runs, new seeds | 0.76923 | 0.76753 | 0.00078 | −2.19 | 293 327 | inconclusive (D38) → investigated, see below |
+| Confrontation P(bite) at α = 1.0 (2000 runs) | 0.5 | 0.50157 | 0.00162 | 0.97 | 95 167 | pass |
+| Latent period mean, contained runs (A4 method), ν = 1 | 1.0 | 0.9797 | 0.0166 | −1.23 | 3 387 periods | pass |
+| Latent rate, all runs with censored exposed agents, ν = 1 | 1.0 | 0.9972 | 0.0024 | −1.14 | 169 668 conv. | pass |
+| Rate scaling ×2, p̂ difference (D13b) | 0 | 0.015 | 0.0158 | 0.95 | 2×2000 runs | pass |
+| Rate scaling ×2, c·mean(t_end) − mean(t_end) | 0 | 0.646 | 0.626 | 1.03 | 2×2000 | pass |
+| Rate scaling ×4, p̂ difference | 0 | −0.018 | 0.0158 | −1.14 | 2×2000 | pass |
+| Rate scaling ×4, c·mean(t_end) − mean(t_end) | 0 | −0.679 | 0.633 | −1.07 | 2×2000 | pass |
+| MSD at µ = 1, t = 20 (= µt) | 20 | 19.86 | 0.144 | −0.96 | 20 000 walks | pass |
+| MSD at µ = 5, t = 10 | 50 | 49.78 | 0.356 | −0.63 | 20 000 | pass |
+| Engine vs reference (α = 0.3, µ = 1, N = 8): P(span), mean t_end, mean bites, mean kills (differences) | 0 | 0.007, 0.056, 0.46, 0.072 | 0.010, 0.126, 0.64, 0.196 | 0.71, 0.44, 0.72, 0.37 | 2×4000 | pass |
+| Engine vs reference (α = 0.6, µ = 5, N = 8) | 0 | −0.005, −0.016, −0.20, −0.087 | 0.011, 0.201, 0.67, 0.376 | −0.44, −0.08, −0.29, −0.23 | 2×4000 | pass |
+| Engine vs reference (α = 1.0, µ = 1, ν = 2, N = 8) | 0 | 0.0003, 0.23, 0.24, 0.26 | 0.006, 0.34, 0.39, 0.33 | 0.04, 0.68, 0.61, 0.81 | 2×4000 | pass |
+
+**Investigation of the inconclusive confrontation check (20 Nov, scratch scripts):**
+Two more samples also gave z ≈ −2 for the engine (N = 20, 3 200 runs: −1.96; N = 8,
+20 000 runs: −1.80; the N = 8 sample shared seeds with the N = 20 one, so they are not
+independent), while the independent reference simulator measured the same way gave
+−0.14 and +0.97. By Wald's identity the expected number of bites is exactly
+1/(1+α) times the expected number of confrontations for any stopping rule, so the check
+is unbiased. Large samples then showed no bias: N = 8, 200 000 runs:
+mean(bites − p·confrontations) = 0.008 ± 0.007 (z = +1.12), and P(bite) at each of the
+first 80 confrontation positions consistent with 1/(1+α); N = 20, 40 000 runs:
+z = +0.47 (pooled P(bite) 0.76928 vs 0.76923). A real bias of the earlier size would have
+given z ≈ −7 there. The SE is calibrated: 12 blocks of 3 333 runs had z-values with mean
+0.13, SD 0.79, one of 12 beyond ±2. Conclusion: no detectable bias in 240 000 runs; the
+earlier values near −2 were chance (an unusually consistent run). Reported as is.
 
 ## 7. Main results
 

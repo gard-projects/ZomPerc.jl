@@ -14,4 +14,5 @@ using CSV, DataFrames
     include("test_replication.jl")
     include("test_clusters.jl")
     include("test_explore.jl")
+    include("test_statistics.jl")
 end

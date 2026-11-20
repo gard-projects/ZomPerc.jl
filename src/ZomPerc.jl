@@ -20,6 +20,9 @@ export ReplicationResult, run_replication, run_model!, start_clocks!, n_events
 export recent_events, check_rates
 export cluster_sizes, Series, frame
 export run_explore, results_root, new_run_dir, result_row, plot_span_probability
+export reference_replication, CheckResult, zvalue, apply_pass_rule
+export check_confrontation, check_latent, check_rate_scaling, check_msd, msd_displacements
+export check_against_reference
 
 include("types.jl")
 include("config.jl")
@@ -33,6 +36,8 @@ include("observables.jl")
 include("io.jl")
 include("plots.jl")
 include("explore.jl")
+include("reference.jl")
+include("verification.jl")
 include("batch.jl")
 include("analysis.jl")
 

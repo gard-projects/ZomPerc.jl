@@ -101,3 +101,17 @@ agreed with the N ≤ 60 threshold), and set the scan to M = 400 (D32) for lower
 errors. Claude Code implemented these, set the scan defaults to µ = 1 / M = 400,
 re-generated the scenario seeds and re-ran the demo; the M = 400 scan showed the earlier
 "excess over 1 − α" was mostly noise, and the report notes were corrected.
+
+## 2026-11-20 — Phase 5 (statistical verification)
+Claude Code: grilling round (Q36–Q39, then the pass rule Q37 explained with z-values
+and the multiple-testing argument); wrote src/reference.jl (independent Gillespie
+direct-method simulator), src/verification.jl (confrontation, latent period with A4's
+method and a censoring-based estimator, rate scaling with different seeds, MSD with
+unwrapped walks, engine-vs-reference comparisons, the D38 pass rule), scripts/verify.jl
+and light fixed-seed tests; when the confrontation check at α = 0.3 came out
+inconclusive (z = −2.03, re-run −2.19), investigated instead of explaining it away:
+compared with the reference simulator, used Wald's identity to show the check is
+unbiased, ran 240 000 more runs (no bias, z = +1.12 and +0.47) and checked the SE
+calibration in blocks; reported everything in the evidence table.
+Gard: decided D35 (reference simulator), D36 (1 − α is a result, not a check), D37
+(static check after Phases 6–7), D38 (pass rule, after asking for an explanation).
