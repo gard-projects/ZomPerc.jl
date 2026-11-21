@@ -34,7 +34,7 @@ table is updated at the end of every phase.
 | 4 Explore mode, scenario demos | **done** | 20 Nov | `69df5f2` | 2282 tests; demo runs all scenarios with one command (44 s); D21–D31 decided; early-extinction finding; accepted by Gard (GIFs reviewed 20 Nov) |
 | 5 Statistical verification | **done** | 20 Nov | `15015ef` | 2490 tests; verify.jl: 10 of 11 checks pass, confrontation α = 0.3 inconclusive → no bias in 240 000 runs; D35–D38 |
 | 6 Batch mode | **done** | 20 Nov | `67944a8` | 2515 tests; 1 vs 8 threads identical; interrupt + resume without duplicates; D39–D42 |
-| 7 Analysis and figures | **done** | 21 Nov | see git log | 2536 tests; logistic fit recovers synthetic α_c, k; D43–D46 |
+| 7 Analysis and figures | **done** | 21 Nov | `8f68682` | 2536 tests; logistic fit recovers synthetic α_c, k; D43–D46 |
 | 8 Experiments (with Gard) | to do | | | can start once 6–7 are done |
 
 Original schedule (17 Nov, before the meeting dates were known; kept for the report's

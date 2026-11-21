@@ -110,6 +110,10 @@ of what changes you have made during the implementation phase".
 | D44 | Logistic fit kept as primary estimator; slope k compared with the predicted 4. | A3 §1.3, §3.3 | Equals a straight-line fit in the fitted range (test sweep 21 Nov). | Gard |
 | D45 | Cross-check by straight-line fit vs 1 − α; A3's interpolation + bootstrap reported with its weakness (1–3 crossings and 0.02–0.03 off on a fine grid). | A3 §1.3, §3.3 | Interpolation is ill-defined when p̂ is flat and noisy near 0.5. | Gard |
 | D46 | Five analysis figures (p̂(α), α_c vs µ/β, k vs µ/β, correlations, early extinction). | A3 §2.1, §3.3, spec §11 | Answer the main purpose and the secondary questions. | Gard |
+| D47 | Sweeps at µ = ν = 1 with β ∈ {0.04, 0.25, 1, 4} (µ/β = 25, 4, 1, 0.25). | A3 §3.3 | Only ratios matter; varying β is equivalent to varying µ and keeps µ fixed. | Gard |
+| D49 | Production N = 250. | A3 §2.3 | Largest N on the spec's list whose sweeps fit 192 core-hours (mini-experiment). | Gard |
+| D50 | Wide sweep (whole curve vs 1 − α) + fine sweep (α_c) instead of pilot + fine. | A3 §1.3, §3.3 | The pilot's job (locating the crossing) is done by D21. | Gard |
+| D53 | Production sweeps run with nohup from scripts/run_production.sh. | — | Keep running after disconnecting. | Gard |
 | D8 | `scripts/demo.jl`, `scripts/scan.jl`, `scripts/analyse.jl` added next to `run.jl`; a sweep runs its analysis automatically. | A3 §2.1 | One-command demo and reproducible figures from a run folder. | Gard |
 
 Also note any difference between the code and the Assignment 5 class diagram or the
@@ -217,6 +221,15 @@ source `src/core/model_event_queue.jl`, `src/simulations/step_eventqueue.jl`,
   von Neumann neighbours with periodic wrap at the lattice edge.
 - The documentation calls the default timing "Gillespie"-like, but it is not exact once
   rates depend on the neighbourhood; this is easy to miss without reading the source.
+
+**Phase 8 — choice of N (21 Nov, `results/setup/20261121-mini_N`, D48, D49, D54):** at
+µ/β = 25, α = 0.5: 0.009 / 0.088 / 0.46 / 14.3 s per replication at N = 25 / 50 / 100 / 250
+(spanning runs 0.02 / 0.16 / 1.4 / 27.6 s, 64 million events at N = 250, 4.6 MiB per
+model, no cut-offs). The four β of D47 together cost 1.36× the µ/β = 25 cost (measured at
+N = 100: relative 1, 0.20, 0.09, 0.07). Cost grows ≈ N³ (fit over N = 50–250: N^3.2; between
+100 and 250: N^3.8). `feasibility.png/.pdf`: predicted sweep time vs N with the 24 h budget;
+largest feasible N ≈ 380 (fit) or ≈ 340 (local slope); chosen N = 250 (largest size on the
+spec's list; both sweeps ≈ 12–13 h, leaving margin).
 
 **Phase 6 note (2026-11-20):** sweep throughput on the 8-core Coder server with µ = 1:
 ≈ 200 replications/s at N = 20 and ≈ 130/s at N = 100 (α = 0.3–0.7, β = 1 and 4). The

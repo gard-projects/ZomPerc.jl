@@ -436,6 +436,58 @@ with error bars and a line at 0.5; (3) logistic slope k vs µ/β with the predic
 table of correlation coefficients with α and β; (5) fraction contained within 5
 confrontations (and fraction contained) vs α, compared with α (D21).
 
+## D47 — Parameter set of the sweeps   (2026-11-21, decided by Gard)
+Decision: µ = ν = 1 fixed, β ∈ {0.04, 0.25, 1, 4}, i.e. µ/β = 25, 4, 1, 0.25 (ν/β varies
+with it, A3 §3.3). Only rate ratios matter (A4 §3.1, D13), so varying β at fixed µ is
+equivalent to varying µ; the cost of a run grows with µ/β (most events are moves, D30),
+so µ/β = 25 is the expensive end. Note (Gard's question): larger β (µ/β ≪ 1) is not a
+problem for the model — all rates stay positive — it approaches the static lattice
+(µ → 0), with long simulated times but few events.
+
+## D48 — Design of the N mini-experiment   (2026-11-21, decided by Gard)
+Decision: at the most expensive setting (µ/β = 25, β = 0.04) and α = 0.5, N = 25, 50, 100,
+250, 500, … (spec §14), 50 replications each; record mean/max wall time per replication,
+events per run, model memory and cut-offs; stop increasing N once a planned sweep would
+not fit 192 core-hours (24 h on 8 cores), and stop measuring once one N takes > 10 min
+(that N is then already far too expensive for a sweep). Output
+`results/setup/<date>-mini_N/`.
+
+## D49 — Production lattice size N = 250   (2026-11-21, decided by Gard)
+Facts (N mini-experiment, `results/setup/20261121-mini_N`, µ/β = 25, α = 0.5, 50 runs per
+N): mean 0.009 / 0.088 / 0.46 / 14.3 s per replication at N = 25 / 50 / 100 / 250
+(spanning runs 0.02 / 0.16 / 1.4 / 27.6 s; 64 million events per spanning run at
+N = 250; model 4.6 MiB; no cut-offs); N = 500 predicted at ≈ 220 s per spanning run and
+not run (D48). Cost grows roughly like N³.
+Decision: N = 250, the largest N whose sweeps fit the 192 core-hour budget (A3 §2.3).
+
+## D50 — Sweep design: wide + fine   (2026-11-21, decided by Gard)
+Decision: for the four β of D47, a wide sweep α = 0.05…0.95 step 0.05 plus 1.0 and 1.2
+(21 values), M = 400, showing the whole p̂(α) curve against 1 − α; and a fine sweep
+α = 0.40…0.60 step 0.02 (11 values), M = 1000, for the α_c estimate (A3's two stages; the
+pilot's job of locating the crossing is taken over by D21, so the wide sweep shows the
+curve instead). Each sweep config has its own base seed (D2).
+
+## D51 — Finite-size check   (2026-11-21, decided by Gard)
+Decision: the fine sweep is also run at N = 50 and N = 100 (≈ 20 min together) and α_c is
+compared across N = 50, 100, 250; D21 predicts no difference.
+
+## D52 — Cut-offs of the sweeps   (2026-11-21, decided by Gard)
+Decision: `cutoff_events = 1_000_000_000` (> 10× the largest run measured at N = 250),
+a safety net only; cut-off runs are counted and reported (D20).
+
+## D53 — Running the sweeps with nohup   (2026-11-21, decided by Gard)
+Decision: all production sweeps run one after another from `scripts/run_production.sh`,
+started with `nohup` so they keep running when Gard disconnects (the Coder server stays
+on): first fine N = 50, fine N = 100 and wide N = 100 (≈ 30 min, results for the 23 Nov
+meeting), then fine N = 250 and wide N = 250 (≈ 12–13 h). Interrupted sweeps continue
+with `run.jl --resume` (D40).
+
+## D54 — Feasibility plot for the choice of N   (2026-11-21, Gard's request)
+Decision: a figure of the predicted wall-clock time of the planned production sweeps
+(wide + fine, four β, 8 cores) against N, from the mini-experiment's measured times
+per replication (fitted ∝ N^b and extrapolated), with a horizontal line at the 24 h
+budget and a vertical line at the largest feasible N; the chosen N = 250 is marked.
+
 ## D10 — Reference value of α_c   (2026-11-17, decided by Gard)
 Question: spec §9.3 (copied from A4 §3.3) gave α_c = 0.437344654(21).
 Decision: use the paper's value, α_c = 0.43734613(57) (Alemi et al. 2015, §IV and

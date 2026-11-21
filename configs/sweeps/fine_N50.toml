@@ -1,0 +1,10 @@
+# Production sweep 'fine_N50' (D47, D49–D52): fine sweep for α_c, finite-size check (D51)
+mode = "sweep"
+betas = [0.04, 0.25, 1.0, 4.0]          # µ/β = 25, 4, 1, 0.25 (D47)
+alphas = { start = 0.40, stop = 0.60, step = 0.02 }
+mu = 1.0
+nu = 1.0
+N = 50
+M = 1000
+base_seed = 100000000                     # own seed range per sweep (D2)
+cutoff_events = 1_000_000_000           # safety net only (D52)

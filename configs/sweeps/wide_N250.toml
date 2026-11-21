@@ -1,0 +1,10 @@
+# Production sweep 'wide_N250' (D47, D49–D52): wide sweep at the production N (D50)
+mode = "sweep"
+betas = [0.04, 0.25, 1.0, 4.0]          # µ/β = 25, 4, 1, 0.25 (D47)
+alphas = [0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95, 1.0, 1.2]
+mu = 1.0
+nu = 1.0
+N = 250
+M = 400
+base_seed = 104000000                     # own seed range per sweep (D2)
+cutoff_events = 1_000_000_000           # safety net only (D52)

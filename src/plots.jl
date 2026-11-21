@@ -229,3 +229,51 @@ function plot_analysis(out, df::DataFrame, summary::DataFrame, est::DataFrame)
     save_both(joinpath(out, "early_extinction"), fig)
     return nothing
 end
+
+"""
+    plot_sweep_feasibility(path_base, N, mean_wall; sweeps, beta_factor = 1.357,
+                           threads = 8, budget_hours = 24, chosen = nothing) -> Float64
+
+Choice of N (spec §14, D48, D54): predicted wall-clock time of each planned sweep
+against N, from the measured mean time per replication at the most expensive setting
+(`mean_wall`, seconds, one core), a power law t ∝ N^b fitted to N ≥ 50 and
+extrapolated, `beta_factor` (cost of all β relative to the most expensive one) and the
+number of replications per β of each sweep (`sweeps = ["fine" => 11_000, …]`), on
+`threads` cores. Horizontal line: the budget; vertical line: the largest N at which the
+most expensive sweep still fits. Returns that N.
+"""
+function plot_sweep_feasibility(path_base, N, mean_wall; sweeps, beta_factor = 1.357,
+                                threads = 8, budget_hours = 24.0, chosen = nothing)
+    keep = N .>= 50
+    X = hcat(ones(count(keep)), log.(N[keep]))
+    a, b = X \ log.(mean_wall[keep])                       # log t = a + b log N
+    t_rep(n) = exp(a + b * log(n))
+    hours(n, reps) = reps * beta_factor * t_rep(n) / threads / 3600
+    worst = maximum(last, sweeps)
+    N_max = exp((log(budget_hours * 3600 * threads / (worst * beta_factor)) - a) / b)
+    Ns = exp10.(range(log10(minimum(N)), log10(2000); length = 200))
+    fig = Figure(size = (760, 480), fontsize = 14)
+    ax = Axis(fig[1, 1]; xscale = log10, yscale = log10, xlabel = "lattice size N",
+              ylabel = "predicted sweep time on $threads cores (hours)",
+              title = "Feasible lattice size: fitted t per replication ∝ N^$(round(b; digits = 2))")
+    for (i, (name, reps)) in enumerate(sweeps)
+        lines!(ax, Ns, hours.(Ns, reps); color = Makie.wong_colors()[i],
+               label = "$name sweep ($(reps) replications per β, 4 β)")
+        scatter!(ax, N, [hours(n, reps) * mean_wall[j] / t_rep(n) for (j, n) in enumerate(N)];
+                 color = Makie.wong_colors()[i], markersize = 8)
+    end
+    hlines!(ax, [budget_hours]; color = :black, linestyle = :dash,
+            label = "budget: $(Int(budget_hours)) h per sweep (192 core-hours)")
+    vlines!(ax, [N_max]; color = colorant"#B2182B",
+            label = "largest feasible N ≈ $(round(Int, N_max))")
+    if chosen !== nothing
+        vlines!(ax, [chosen]; color = colorant"#B2182B", linestyle = :dot,
+                label = "chosen N = $chosen")
+    end
+    axislegend(ax; position = :lt, labelsize = 11)
+    Label(fig[2, 1], "Points: measured (µ/β = 25, α = 0.5, scaled by the cost of all four β); " *
+          "lines: power-law fit, extrapolated beyond the largest measured N.";
+          fontsize = 11, color = :grey40)
+    save_both(path_base, fig)
+    return N_max
+end
