@@ -153,3 +153,22 @@ script that grouped rows in completion order, not sorted by α (correct: 1 and 3
 D45 and the report notes were corrected.
 Gard: decided D43 (plan for the day), D44 (keep the logistic fit), D45 (straight-line
 fit as cross-check plus A3's interpolation reported with its weakness), D46 (figures).
+
+## 2026-11-21 — Phase 8 setup (N mini-experiment and production sweeps)
+Claude Code: wrote scripts/mini_N.jl (wall time, events and memory per replication at
+the most expensive setting µ/β = 25, α = 0.5, with a predictive stop ∝ N³) and the
+feasibility plot (wall time per N with the largest N whose sweeps fit 24 h on 8 cores);
+asked before the run, as CLAUDE.md requires, after the first launch was blocked; wrote
+the five production sweep configs and scripts/run_production.sh and launched them
+under nohup/setsid so they survive a disconnect. Pointed out that N ≈ 300–340 would
+also fit the budget, with little margin.
+Gard: decided D47–D54 (four β values, 10-minute stop for the mini-experiment, N = 250,
+fine and wide grids and M, seeds, nohup launch, feasibility plot).
+
+## 2026-11-21 — Gard's summary of the day (Phases 7–8)
+We finished the analysis, and ran the mini-experiment on N to choose a suitable N for
+our model. We then ran batch sweeps on selected N values (N = 50, 100 and 250) to show
+that the critical threshold does not depend on N, with a wide and a fine sweep at
+N = 100 and N = 250. The results apply directly to the report, and we have most of
+what the report needs: the main purpose is achieved when the N = 250 sweeps complete,
+since we then have the p̂(α) curve estimates for the selected β values.
