@@ -140,3 +140,16 @@ implementation works as expected.
 Phase 6 implemented batch mode, which the analysis needs: many replications over a
 grid of β and α, numbers only (no visualisation), as defined in the assignments, with
 results written as they finish and the possibility to resume.
+
+## 2026-11-21 — Phase 7 (analysis and figures)
+Claude Code: proposed a plan for the day; ran a test sweep and compared logistic,
+straight-line and interpolation estimates before the grilling round (Q44–Q47); wrote
+src/analysis.jl (logistic fit with delta-method SE, straight-line fit vs 1 − α,
+interpolation with a within-grid-point bootstrap, correlations, Criterion 5),
+the five figures, scripts/analyse.jl and the automatic analysis after each sweep, and
+tests incl. recovery of a known logistic curve. Found and corrected its own error in
+the decision round: the interpolation crossing counts (3 and 7) came from a scratch
+script that grouped rows in completion order, not sorted by α (correct: 1 and 3);
+D45 and the report notes were corrected.
+Gard: decided D43 (plan for the day), D44 (keep the logistic fit), D45 (straight-line
+fit as cross-check plus A3's interpolation reported with its weakness), D46 (figures).

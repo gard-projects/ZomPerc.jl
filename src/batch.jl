@@ -165,6 +165,7 @@ function run_sweep(cfg::SweepConfig, config_path::AbstractString;
     summary = sweep_summary(CSV.read(csv, DataFrame))
     CSV.write(joinpath(dir, "summary.csv"), summary)
     println(io, "Summary per grid point: ", joinpath(dir, "summary.csv"))
+    analyse_sweep(dir; io)              # D8: the analysis runs at the end of every sweep
     return dir
 end
 

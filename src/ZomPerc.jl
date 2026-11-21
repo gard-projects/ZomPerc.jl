@@ -24,6 +24,8 @@ export reference_replication, CheckResult, zvalue, apply_pass_rule
 export check_confrontation, check_latent, check_rate_scaling, check_msd, msd_displacements
 export check_against_reference
 export run_sweep, sweep_summary, run_one
+export analyse_sweep, estimate_alpha_c, logistic_estimate, linear_estimate
+export interpolation_estimate, correlation_table, estimator_behaviour
 
 include("types.jl")
 include("config.jl")

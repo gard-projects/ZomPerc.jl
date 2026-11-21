@@ -107,6 +107,9 @@ of what changes you have made during the implementation phase".
 | D40 | Explicit resume `run.jl --resume <folder>` using the folder's copied config. | A3 §3.2 ("loss") | Resuming is deliberate and cannot change grid or seeds. | Gard |
 | D41 | Round-robin order of replications. | A3 §3.2 | A sweep stopped early still gives a usable p̂(α) curve. | Gard |
 | D42 | Summary adds mean outbreak size and the share of runs contained within 5 confrontations. | spec §11, A3 Table 1 | Supports the secondary questions and D21. | Gard |
+| D44 | Logistic fit kept as primary estimator; slope k compared with the predicted 4. | A3 §1.3, §3.3 | Equals a straight-line fit in the fitted range (test sweep 21 Nov). | Gard |
+| D45 | Cross-check by straight-line fit vs 1 − α; A3's interpolation + bootstrap reported with its weakness (1–3 crossings and 0.02–0.03 off on a fine grid). | A3 §1.3, §3.3 | Interpolation is ill-defined when p̂ is flat and noisy near 0.5. | Gard |
+| D46 | Five analysis figures (p̂(α), α_c vs µ/β, k vs µ/β, correlations, early extinction). | A3 §2.1, §3.3, spec §11 | Answer the main purpose and the secondary questions. | Gard |
 | D8 | `scripts/demo.jl`, `scripts/scan.jl`, `scripts/analyse.jl` added next to `run.jl`; a sweep runs its analysis automatically. | A3 §2.1 | One-command demo and reproducible figures from a run folder. | Gard |
 
 Also note any difference between the code and the Assignment 5 class diagram or the
@@ -358,6 +361,21 @@ without a newline, which `completed_pairs!` cuts off before resuming; the (j, k)
 already present are skipped. Results do not depend on the thread count because every
 replication's RNG is seeded from (j, k) alone (D2).
 
+**α_c and its SE from the logistic fit (A3 §1.3, D44), `src/analysis.jl`,
+`logistic_estimate`:** logit p = b0 + b1·α is fitted with GLM.jl to every terminated
+replication (y = 1 if it spanned). p = 0.5 where b0 + b1·α = 0, so α_c = −b0/b1; its SE
+comes from the delta method with the coefficient covariance V:
+
+```julia
+m = glm(hcat(ones(length(α)), α), y, Binomial(), LogitLink())
+b0, b1 = coef(m)
+αc = -b0 / b1
+g  = [-1 / b1, b0 / b1^2]          # gradient of α_c with respect to (b0, b1)
+se = sqrt(g' * vcov(m) * g)        # delta method
+```
+k = −b1 is the sharpness; for p = 1 − α the logistic slope at the midpoint, k/4, is 1,
+so k ≈ 4 is the early-extinction prediction (D44).
+
 **Per-event check of the touched cells (D4, D17), `check_cell`:** compares the state
 matrix with Agents.jl's space, `cell(model, pos) == Occupied` ⇔
 `id_in_position(pos, model) != 0`, for the ≤ 2 cells an event changed; together with
@@ -459,6 +477,9 @@ expected, observed, SE / tolerance, pass, where the output is.
 | Batch: resume (D40) | Ctrl-C (SIGINT) after 25 s of a 6 000-replication sweep, then `--resume` | stopped cleanly at 2 070; resume ran 3 930; 6 000 rows, all (j, k) distinct; second resume reports "complete"; half-written last line cut off (test) | exact | ✔ | manual run 20 Nov; `test/test_batch.jl` |
 | Batch: abort on error (D6) | injected InvariantViolation stops the sweep, `errors.log` with grid point, k, seed, error | as expected | exact | ✔ | `test/test_batch.jl` |
 
+| Estimator recovers a known curve (plan Phase 7) | synthetic logistic data (α_c = 0.45, k = 8, 16 α × 400): estimates within 3 SE; synthetic p = 1 − α: line slope −1, intercept 1 within 3 SE | as expected | 3 SE, fixed seed | ✔ | `test/test_analysis.jl` |
+| Criterion 5, estimator behaviour (A2 §5.2) | CI width ∝ 1/√M; fewer local wrong-way steps of p̂ with larger M | test sweep (N = 50): CI width 0.042 → 0.030 → 0.020 (β = 1) and 0.047 → 0.030 → 0.021 (β = 4) for M = 100 → 200 → 400; wrong-way steps 8 → 8 → 5 and 7 → 7 → 6 of 20 | — | ✔ | `analysis/estimator_behaviour.csv` |
+
 **Phase 5 statistical checks (20 Nov, `scripts/verify.jl`, output
 `results/setup/20261120-verify/checks.csv`; pass rule D38: |z| < 2 pass, 2 ≤ |z| < 3
 re-run once with 4× samples and new seeds, |z| ≥ 3 fail).** z = (observed − expected)/SE.
@@ -498,6 +519,25 @@ earlier values near −2 were chance (an unusually consistent run). Reported as 
 
 α_c per β (logistic and interpolation, with uncertainty), α_c vs µ/β, finite-size
 comparison, correlations. Paths to figures and CSVs.
+
+**Preliminary (test sweep, 21 Nov — not the final sweep):** N = 50, µ = 1, ν = 1,
+β ∈ {1, 4}, α = 0.30…0.70 step 0.02, M = 400 (16 800 replications, 27 s on 8 threads).
+
+| β (µ/β) | α_c logistic (95 % CI) | k | line: α_c, slope (z vs −1) | interpolation (crossings) |
+|---|---|---|---|---|
+| 1 (1.0) | 0.4965 ± 0.0051 (0.487–0.507) | 4.40 | 0.4966, −1.056 (−1.29) | 0.4744 (1) |
+| 4 (0.25) | 0.5036 ± 0.0055 (0.493–0.514) | 4.11 | 0.5035, −0.990 (0.22) | 0.4760 (3) |
+
+Both α_c are within ≈ 1 SE of 0.5 and the slopes are consistent with −1 (p = 1 − α,
+D21); k ≈ 4 as predicted (D44). Interpolation lies 0.02–0.03 below and is unstable on
+the fine grid (D45). Correlations over all terminated runs: max cluster size with α
+−0.65, outbreak size with α −0.25, time to termination with β −0.19 (faster bites and
+kills relative to movement and conversion). Final numbers come from the Phase 8 sweeps.
+
+**Note for the report (tools):** A3 listed Interpolations.jl and Bootstrap.jl; the
+implementation uses neither (interpolation between two points is one line; the
+bootstrap must resample within each grid point, which is hand-written, spec §12 allows
+either).
 
 ## 8. Known problems and future work
 

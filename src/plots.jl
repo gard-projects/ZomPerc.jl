@@ -133,3 +133,99 @@ function plot_span_probability(path_base, α, p̂, se; α_c = nothing, title = "
     end
     return nothing
 end
+
+# --- sweep analysis figures (D46) -------------------------------------------------------
+
+beta_tag(β) = replace(string(β), "." => "p")        # 0.25 → "0p25" (D33: no "." in names)
+
+function save_both(path_base, fig)
+    for ext in ("png", "pdf")
+        save("$(path_base).$(ext)", fig)
+    end
+end
+
+"""
+    plot_analysis(out, df, summary, est)
+
+The five analysis figures of D46, each as PNG and PDF in `out`:
+`p_hat_beta<β>` (one per β), `alpha_c_vs_mu_over_beta`, `slope_k_vs_mu_over_beta`,
+`correlates_vs_alpha`, `early_extinction`.
+"""
+function plot_analysis(out, df::DataFrame, summary::DataFrame, est::DataFrame)
+    palette = Makie.wong_colors()
+    αgrid = range(0, 1; length = 201)
+    # (1) p̂(α) per β with the logistic fit, α_c band and 1 − α.
+    for r in eachrow(est)
+        s = summary[summary.beta .== r.beta, :]
+        fig = Figure(size = (720, 470), fontsize = 14)
+        ax = Axis(fig[1, 1]; xlabel = "inverse virulence α = κ/β",
+                  ylabel = "spanning probability p̂(α)", limits = (nothing, (-0.02, 1.02)),
+                  title = "β = $(r.beta), µ/β = $(round(r.mu_over_beta; sigdigits = 3)), " *
+                          "N = $(first(df.N)), M = $(first(s.n)) per α")
+        vspan!(ax, [r.ci_lo], [r.ci_hi]; color = (colorant"#B2182B", 0.15),
+               label = "95 % CI of α_c")
+        vlines!(ax, [r.alpha_c]; color = colorant"#B2182B",
+                label = "α_c = $(round(r.alpha_c; digits = 3)) ± $(round(r.se; digits = 3))")
+        αs = range(minimum(s.alpha), maximum(s.alpha); length = 200)
+        lines!(ax, αs, 1 ./ (1 .+ exp.(r.k .* (αs .- r.alpha_c))); color = :black,
+               label = "logistic fit (k = $(round(r.k; digits = 2)))")
+        lines!(ax, αgrid, max.(0, 1 .- αgrid); linestyle = :dash, color = :grey50,
+               label = "1 − α: early extinction (Alemi et al. Eq. 33)")
+        errorbars!(ax, s.alpha, s.p_hat, s.se; whiskerwidth = 5, color = :grey20)
+        scatter!(ax, s.alpha, s.p_hat; color = :grey20, markersize = 7,
+                 label = "simulation (±1 SE)")
+        hlines!(ax, [0.5]; color = :grey80, linestyle = :dot)
+        xlims!(ax, minimum(s.alpha) - 0.02, maximum(s.alpha) + 0.02)
+        axislegend(ax; position = :rt, labelsize = 11)
+        save_both(joinpath(out, "p_hat_beta$(beta_tag(r.beta))"), fig)
+    end
+    # (2) α_c and (3) k against µ/β.
+    for (col, secol, ref, ylabel, name) in
+            ((:alpha_c, :se, 0.5, "α_c (95 % CI)", "alpha_c_vs_mu_over_beta"),
+             (:k, :se_k, 4.0, "logistic slope k (95 % CI)", "slope_k_vs_mu_over_beta"))
+        fig = Figure(size = (620, 420), fontsize = 14)
+        ax = Axis(fig[1, 1]; xlabel = "µ/β (movement relative to bites)", ylabel,
+                  xscale = log10, xticks = LogTicks(-1:3))
+        hlines!(ax, [ref]; linestyle = :dash, color = :grey50,
+                label = ref == 0.5 ? "early-extinction prediction 0.5" :
+                                     "prediction k = 4 (p = 1 − α)")
+        errorbars!(ax, est.mu_over_beta, est[!, col], 1.96 .* est[!, secol];
+                   whiskerwidth = 8, color = :black)
+        scatter!(ax, est.mu_over_beta, est[!, col]; color = colorant"#B2182B",
+                 markersize = 10, label = "sweep estimate")
+        axislegend(ax; position = :rb, labelsize = 11)
+        save_both(joinpath(out, name), fig)
+    end
+    # (4) correlates of α per β (means over terminated runs).
+    fig = Figure(size = (1100, 380), fontsize = 13)
+    for (i, (col, label)) in enumerate(((:mean_outbreak_size, "mean outbreak size (bites)"),
+                                        (:mean_max_cluster, "mean max cluster size"),
+                                        (:mean_t_end, "mean time to termination")))
+        ax = Axis(fig[1, i]; xlabel = "α", ylabel = label)
+        for (c, β) in enumerate(sort(unique(summary.beta)))
+            s = summary[summary.beta .== β, :]
+            scatterlines!(ax, s.alpha, s[!, col]; color = palette[mod1(c, end)],
+                          markersize = 6, label = "β = $β")
+        end
+        i == 1 && axislegend(ax; position = :rt, labelsize = 11)
+    end
+    save_both(joinpath(out, "correlates_vs_alpha"), fig)
+    # (5) early extinction: contained, and contained within 5 confrontations, vs α.
+    fig = Figure(size = (720, 470), fontsize = 14)
+    ax = Axis(fig[1, 1]; xlabel = "α", ylabel = "fraction of terminated runs",
+              limits = (nothing, (-0.02, 1.02)))
+    lines!(ax, αgrid, min.(1, αgrid); linestyle = :dash, color = :grey50,
+           label = "α: extinction probability (Alemi et al. Eq. 33)")
+    for (c, β) in enumerate(sort(unique(summary.beta)))
+        s = summary[summary.beta .== β, :]
+        scatter!(ax, s.alpha, 1 .- s.p_hat; color = palette[mod1(c, end)], markersize = 7,
+                 label = "contained, β = $β")
+        scatter!(ax, s.alpha, s.frac_contained_within_5; color = palette[mod1(c, end)],
+                 marker = :utriangle, markersize = 7,
+                 label = "contained within 5 confrontations, β = $β")
+    end
+    xlims!(ax, minimum(summary.alpha) - 0.02, maximum(summary.alpha) + 0.02)
+    axislegend(ax; position = :lt, labelsize = 10)
+    save_both(joinpath(out, "early_extinction"), fig)
+    return nothing
+end
