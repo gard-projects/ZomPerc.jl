@@ -172,3 +172,17 @@ that the critical threshold does not depend on N, with a wide and a fine sweep a
 N = 100 and N = 250. The results apply directly to the report, and we have most of
 what the report needs: the main purpose is achieved when the N = 250 sweeps complete,
 since we then have the p̂(α) curve estimates for the selected β values.
+
+## 2026-11-22 — Phase 8 completed (results review)
+Claude Code: confirmed all five production sweeps finished (199 200 runs, 0 errors,
+0 cut-offs); found that the wide-grid line check failed only because of the α ≥ 1 points
+(p̂ = 0) and checked p̂ against 1 − α at every wide α; explained the logistic k (k = 4 ↔
+slope −1; fit-range dependence) before Gard decided; restricted the line fit to α < 1
+and re-analysed the five folders from their CSVs; wrote finite_size_table,
+plot_finite_size and scripts/finite_size.jl (weighted trend in log10 N) with tests;
+wrote docs/RESULTS.md (commands, seven main figures, purposes) and
+docs/MEETING_2026-11-23.md; updated REPORT_NOTES §1, §6, §7. Noticed that the largest
+cluster collapses between α ≈ 0.35 and 0.45, near Alemi's 0.437, and flagged it as an
+open question instead of interpreting it.
+Gard: decided D55 (line on α < 1), D56 (finite-size figure and trend), D57 (meaning of k),
+D58 (headline from fine N = 250, results guide, meeting summary).

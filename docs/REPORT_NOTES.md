@@ -114,6 +114,10 @@ of what changes you have made during the implementation phase".
 | D49 | Production N = 250. | A3 §2.3 | Largest N on the spec's list whose sweeps fit 192 core-hours (mini-experiment). | Gard |
 | D50 | Wide sweep (whole curve vs 1 − α) + fine sweep (α_c) instead of pilot + fine. | A3 §1.3, §3.3 | The pilot's job (locating the crossing) is done by D21. | Gard |
 | D53 | Production sweeps run with nohup from scripts/run_production.sh. | — | Keep running after disconnecting. | Gard |
+| D55 | Straight-line cross-check fitted on α < 1 only. | D45 | p = 1 − α is a probability only for α < 1; α ≥ 1 points (p = 0) bent the line. | Gard |
+| D56 | Finite-size check as a figure α_c vs N plus a weighted trend in log10 N. | A3 §2.3, spec §14 | One number answers "does α_c depend on N?". | Gard |
+| D57 | Logistic k reported with its grid, as the logistic form of a line (k = 4 ↔ slope −1). | A3 §1.3 | k depends on the fit range when the curve is a line. | Gard |
+| D58 | Headline α_c from fine N = 250; `docs/RESULTS.md` describes figures and commands. | A3 §3.3 | Fine grid has M = 1000 near the threshold at the production N. | Gard |
 | D8 | `scripts/demo.jl`, `scripts/scan.jl`, `scripts/analyse.jl` added next to `run.jl`; a sweep runs its analysis automatically. | A3 §2.1 | One-command demo and reproducible figures from a run folder. | Gard |
 
 Also note any difference between the code and the Assignment 5 class diagram or the
@@ -492,6 +496,10 @@ expected, observed, SE / tolerance, pass, where the output is.
 
 | Estimator recovers a known curve (plan Phase 7) | synthetic logistic data (α_c = 0.45, k = 8, 16 α × 400): estimates within 3 SE; synthetic p = 1 − α: line slope −1, intercept 1 within 3 SE | as expected | 3 SE, fixed seed | ✔ | `test/test_analysis.jl` |
 | Criterion 5, estimator behaviour (A2 §5.2) | CI width ∝ 1/√M; fewer local wrong-way steps of p̂ with larger M | test sweep (N = 50): CI width 0.042 → 0.030 → 0.020 (β = 1) and 0.047 → 0.030 → 0.021 (β = 4) for M = 100 → 200 → 400; wrong-way steps 8 → 8 → 5 and 7 → 7 → 6 of 20 | — | ✔ | `analysis/estimator_behaviour.csv` |
+| Criterion 5 on the production sweep (fine N = 250) | CI width ∝ 1/√M | CI width 0.034 → 0.026 → 0.018 (µ/β = 25), 0.040 → 0.027 → 0.018 (µ/β = 4), 0.040 → 0.032 → 0.021 (1), 0.047 → 0.033 → 0.020 (0.25) for M = 250 → 500 → 1000; wrong-way steps 4/5/4/4 → 2/0/2/1 of 10 | — | ✔ | `results/batch/20261121-fine_N250/analysis/estimator_behaviour.csv` |
+| p̂ vs 1 − α on the whole curve (wide N = 250, β pooled, 1 600 runs per α) | p̂ = 1 − α for α < 1 | \|z\| ≤ 2.2 at all 19 α from 0.05 to 0.95 (two of 19 beyond 2, as expected by chance); p̂ = 0.003 at α = 1, 0 at 1.2 | 2 SE | ✔ | manual check 22 Nov; figure `p_hat_beta*` |
+| Straight-line fit (D55) | slope −1, intercept 1 | fine N = 250: \|z\| ≤ 1.63; wide N = 250: \|z\| ≤ 1.54 | 2 SE | ✔ | `analysis/estimates.csv` |
+| Production sweeps ran cleanly | no errors, no cut-offs | 199 200 replications in 5 sweeps: 0 errors, 0 cut-offs | exact | ✔ | `results/setup/20261121-production.log` |
 
 **Phase 5 statistical checks (20 Nov, `scripts/verify.jl`, output
 `results/setup/20261120-verify/checks.csv`; pass rule D38: |z| < 2 pass, 2 ≤ |z| < 3
@@ -532,6 +540,52 @@ earlier values near −2 were chance (an unusually consistent run). Reported as 
 
 α_c per β (logistic and interpolation, with uncertainty), α_c vs µ/β, finite-size
 comparison, correlations. Paths to figures and CSVs.
+
+**Final results (production sweeps 21–22 Nov; D47–D58; guide with figures and commands in
+`docs/RESULTS.md`).** µ = ν = 1, β ∈ {0.04, 0.25, 1, 4}; fine grid α = 0.40…0.60 step
+0.02, M = 1000; wide grid 21 α (0.05…0.95, 1.0, 1.2), M = 400. 199 200 replications, 0
+errors, 0 cut-offs; ≈ 13.5 h on 8 threads (N = 250 fine 7.8 h, wide 4.9 h).
+
+Headline (fine, N = 250, logistic fit; ± SE):
+
+| µ/β (β) | α_c | 95 % CI | k | line α_c (slope, z vs −1) | interpolation (crossings) |
+|---|---|---|---|---|---|
+| 25 (0.04) | 0.5010 ± 0.0046 | 0.492–0.510 | 4.15 | 0.5010 (−1.028, −0.38) | 0.479 (1) |
+| 4 (0.25) | 0.5036 ± 0.0046 | 0.495–0.513 | 4.15 | 0.5035 (−1.026, −0.35) | 0.515 (1) |
+| 1 (1) | 0.5014 ± 0.0054 | 0.491–0.512 | 3.54 | 0.5013 (−0.878, 1.63) | 0.489 (1) |
+| 0.25 (4) | 0.5004 ± 0.0050 | 0.491–0.510 | 3.82 | 0.5004 (−0.947, 0.71) | 0.508 (1) |
+
+Finite-size check (fine sweeps, logistic α_c ± SE):
+
+| µ/β | N = 50 | N = 100 | N = 250 |
+|---|---|---|---|
+| 25 | 0.5025 ± 0.0044 | 0.4992 ± 0.0047 | 0.5010 ± 0.0046 |
+| 4 | 0.4984 ± 0.0052 | 0.4945 ± 0.0046 | 0.5036 ± 0.0046 |
+| 1 | 0.4997 ± 0.0048 | 0.5017 ± 0.0048 | 0.5014 ± 0.0054 |
+| 0.25 | 0.5039 ± 0.0043 | 0.4924 ± 0.0054 | 0.5004 ± 0.0050 |
+
+Trend dα_c/dlog10 N = +0.0006 ± 0.0048 (z = 0.12); all 12 within 1.5 SE of 0.5; pooled
+α_c = 0.5001 ± 0.0014 (D56). Wide sweeps: logistic α_c 0.494–0.504 (N = 100 and 250),
+k = 5.2–5.5 (fit-range effect, D57); line on α < 1 has slopes −0.985 … −1.027 (D55).
+
+Observations for the discussion:
+- p̂(α) = 1 − α over the whole range α < 1 (wide N = 250: |z| ≤ 2.2 at 19 α); α_c = 0.5
+  is the early-extinction value (D21), not Alemi's static-lattice 0.4373.
+- k ≈ 4 on the fine grid = slope −1; k does not grow with N (D57), so no sharpening
+  transition in the spanning probability.
+- Contained ≈ α at every α (early-extinction figure); for α ≲ 0.45 almost all
+  containment happens within the first 5 confrontations; for larger α more outbreaks
+  die a little later, but still early (mean bites in contained runs ≤ 15 for α ≤ 0.95).
+- Mean max cluster size (E/Z cells, wide N = 250) falls from ≈ 57 000 cells (α = 0.05) to
+  ≈ 25 000 (α = 0.35), ≈ 750 (α = 0.45) and ≈ 220 (α = 0.5): a sharp change between
+  α ≈ 0.35 and 0.45, close to Alemi's α_c = 0.437, while the spanning probability shows
+  nothing there. Not yet investigated (see `docs/RESULTS.md`, open question for Gard).
+- Correlations (wide N = 250, all terminated runs): max cluster with α −0.74, outbreak
+  size with α −0.60, spanning with α −0.60; time to termination with β −0.17 and with α
+  ≈ 0; nothing else correlates with β (|r| < 0.01). Time scales roughly as 1/β
+  (mean t_end at α = 0.5: 2 375, 461, 209, 130 for β = 0.04, 0.25, 1, 4).
+- Interpolation (A3's method) spreads 0.479–0.515 on the fine N = 250 grid, 3–4× the
+  logistic SE (D45).
 
 **Preliminary (test sweep, 21 Nov — not the final sweep):** N = 50, µ = 1, ν = 1,
 β ∈ {1, 4}, α = 0.30…0.70 step 0.02, M = 400 (16 800 replications, 27 s on 8 threads).

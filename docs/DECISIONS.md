@@ -488,6 +488,40 @@ Decision: a figure of the predicted wall-clock time of the planned production sw
 per replication (fitted ∝ N^b and extrapolated), with a horizontal line at the 24 h
 budget and a vertical line at the largest feasible N; the chosen N = 250 is marked.
 
+## D55 — Straight-line check only on α < 1   (2026-11-22, decided by Gard)
+Question: on the wide grids the straight-line fit gave slopes ≈ −0.94 (z ≈ 3–5 against
+−1), while p̂ followed 1 − α at every α from 0.05 to 0.95 (|z| ≤ 2.2, N = 250, β pooled).
+The points at α = 1.0 and 1.2 have p̂ = 0, not the negative value the line predicts.
+Options considered: (a) fit the line on α < 1 only; (b) keep the code and explain.
+Decision: (a). p = 1 − α is only a probability for α < 1. `estimate_alpha_c` fits the
+line on α < 1; the logistic fit and the interpolation still use all points. The five
+production folders were re-analysed from their CSVs (no new runs): wide-grid slopes are
+now −0.985 … −1.027, |z| ≤ 1.54.
+
+## D56 — Finite-size figure and trend   (2026-11-22, decided by Gard)
+Decision: `scripts/finite_size.jl` collects α_c of the three fine sweeps (N = 50, 100,
+250) into `finite_size.csv`, plots α_c (95 % CI) against N per µ/β (`alpha_c_vs_N`) and
+fits α_c = a + b·log10 N by weighted least squares (weights 1/SE²); |z(b)| < 2 means no
+detectable dependence on N. Output `results/analysis/<date>-finite_size/`.
+Result (22 Nov): b = +0.0006 ± 0.0048 per decade (z = 0.12); pooled α_c = 0.5001 ± 0.0014.
+
+## D57 — Meaning of the logistic k   (2026-11-22, decided by Gard)
+Facts: the logistic slope at α_c is −k/4, so the straight line p = 1 − α (slope −1)
+corresponds to k = 4. Fine grids gave k = 3.5–4.5, wide grids 5.2–5.5: a logistic must
+steepen to follow a line that reaches 0.95 at α = 0.05. k does not grow with N
+(N = 50: 3.7–4.5; N = 250: 3.5–4.2).
+Decision: k is reported only together with its grid, explained as the logistic
+description of a straight line, not as a sharpness of the model. That k does not grow
+with N is reported as supporting evidence for D21: no percolation-like transition that
+sharpens with N. The k figure is not one of the main figures.
+
+## D58 — Headline result and results guide   (2026-11-22, decided by Gard)
+Decision: the headline α_c per µ/β comes from the fine N = 250 sweep; the wide sweeps
+show the whole curve against 1 − α, N = 50 and 100 serve the finite-size check (D56).
+`docs/RESULTS.md` lists the commands that regenerate every figure and describes seven
+main figures (axes, what they show, observed behaviour, the purpose they answer) plus
+the scenario demo; a short meeting summary goes to `docs/MEETING_2026-11-23.md`.
+
 ## D10 — Reference value of α_c   (2026-11-17, decided by Gard)
 Question: spec §9.3 (copied from A4 §3.3) gave α_c = 0.437344654(21).
 Decision: use the paper's value, α_c = 0.43734613(57) (Alemi et al. 2015, §IV and

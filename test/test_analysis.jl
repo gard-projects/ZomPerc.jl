@@ -19,6 +19,13 @@
     clean = [0.8, 0.6, 0.4, 0.2]
     @test ZomPerc.first_crossing([0.2, 0.4, 0.6, 0.8], clean) ≈ 0.5
     @test isnan(ZomPerc.first_crossing([0.2, 0.4], [0.9, 0.7]))
+    # D55: points at α ≥ 1 (p = 0) are left out of the line in estimate_alpha_c.
+    αw = vcat(αl, fill(1.0, 2000), fill(1.2, 2000))
+    yw = vcat(yl, zeros(4000))
+    dfw = DataFrame(beta = 1.0, mu = 1.0, nu = 1.0, alpha = αw,
+                    outcome = ifelse.(yw .== 1, "span", "contained"))
+    ew = ZomPerc.estimate_alpha_c(dfw)
+    @test abs(ew.z_slope_vs_minus1[1]) < 3 && abs(ew.z_intercept_vs_1[1]) < 3
     ip = interpolation_estimate(collect(αl), yl; B = 200)
     @test ip.n_crossings >= 1 && ip.boot_lo <= ip.alpha_c <= ip.boot_hi
 
@@ -53,5 +60,24 @@
         @test again.alpha_c ≈ est.alpha_c && again.k ≈ est.k
         eb = CSV.read(joinpath(out, "estimator_behaviour.csv"), DataFrame)
         @test nrow(eb) == 6 && all(eb.M_used .∈ Ref([10, 20, 40]))
+    end
+
+    # Finite-size table (D56): rows from several folders, and a flat trend in N.
+    mktempdir() do root
+        dirs = String[]
+        for (N, a) in ((50, 0.501), (100, 0.499), (250, 0.500))
+            d = mkpath(joinpath(root, "N$N", "analysis"))
+            write(joinpath(root, "N$N", "config.toml"), "N = $N\n")
+            CSV.write(joinpath(d, "estimates.csv"),
+                      DataFrame(beta = [1.0, 4.0], mu_over_beta = [1.0, 0.25],
+                                alpha_c = [a, 1 - a], se = [0.005, 0.005]))
+            push!(dirs, joinpath(root, "N$N"))
+        end
+        table, trend = finite_size_table(dirs)
+        @test nrow(table) == 6 && sort(unique(table.N)) == [50, 100, 250]
+        @test table.z_vs_half[1] ≈ (table.alpha_c[1] - 0.5) / 0.005
+        @test abs(trend.slope_per_decade) < 1e-12 && abs(trend.pooled_alpha_c - 0.5) < 1e-12
+        plot_finite_size(joinpath(root, "fs"), table)
+        @test isfile(joinpath(root, "fs.pdf")) && isfile(joinpath(root, "fs.png"))
     end
 end

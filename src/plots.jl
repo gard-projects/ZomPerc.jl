@@ -277,3 +277,32 @@ function plot_sweep_feasibility(path_base, N, mean_wall; sweeps, beta_factor = 1
     save_both(path_base, fig)
     return N_max
 end
+
+"""
+    plot_finite_size(path_base, table)
+
+α_c (95 % CI) against N, one colour per µ/β (slightly offset so the bars do not
+overlap), with the early-extinction prediction 0.5 (D21, D56). PNG and PDF.
+"""
+function plot_finite_size(path_base, table::DataFrame)
+    palette = Makie.wong_colors()
+    Ns = sort(unique(table.N))
+    fig = Figure(size = (620, 470), fontsize = 14)
+    ax = Axis(fig[1, 1]; xlabel = "lattice size N", ylabel = "α_c (95 % CI)",
+              xscale = log10, xticks = (Ns, string.(Ns)))
+    hlines!(ax, [0.5]; linestyle = :dash, color = :grey50,
+            label = "early-extinction prediction 0.5")
+    mbs = sort(unique(table.mu_over_beta); rev = true)
+    for (c, mb) in enumerate(mbs)
+        t = table[table.mu_over_beta .== mb, :]
+        x = t.N .* 10^(0.02 * (c - (length(mbs) + 1) / 2))
+        errorbars!(ax, x, t.alpha_c, 1.96 .* t.se; whiskerwidth = 6,
+                   color = palette[mod1(c, end)])
+        scatterlines!(ax, x, t.alpha_c; color = palette[mod1(c, end)], markersize = 9,
+                      label = "µ/β = $(round(mb; sigdigits = 3))")
+    end
+    Legend(fig[2, 1], ax; orientation = :horizontal, nbanks = 2, labelsize = 11,
+           framevisible = false)
+    save_both(path_base, fig)
+    return nothing
+end

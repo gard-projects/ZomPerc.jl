@@ -35,7 +35,7 @@ table is updated at the end of every phase.
 | 5 Statistical verification | **done** | 20 Nov | `15015ef` | 2490 tests; verify.jl: 10 of 11 checks pass, confrontation α = 0.3 inconclusive → no bias in 240 000 runs; D35–D38 |
 | 6 Batch mode | **done** | 20 Nov | `67944a8` | 2515 tests; 1 vs 8 threads identical; interrupt + resume without duplicates; D39–D42 |
 | 7 Analysis and figures | **done** | 21 Nov | `8f68682` | 2536 tests; logistic fit recovers synthetic α_c, k; D43–D46 |
-| 8 Experiments (with Gard) | to do | | | can start once 6–7 are done |
+| 8 Experiments (with Gard) | **done** | 22 Nov | (this commit) | 2541 tests; mini-experiment → N = 250; 5 production sweeps (199 200 runs, 0 errors, 0 cut-offs); α_c ≈ 0.50 for all µ/β and N; D47–D58 |
 
 Original schedule (17 Nov, before the meeting dates were known; kept for the report's
 "plan versus time spent"):

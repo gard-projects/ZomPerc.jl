@@ -77,7 +77,8 @@ end
     estimate_alpha_c(df) -> DataFrame
 
 One row per β with all three estimates (D44, D45), µ/β, ν/β and the numbers of terminated
-and cut-off runs. Cut-off runs are excluded from every fit (D20).
+and cut-off runs. Cut-off runs are excluded from every fit (D20); the straight line is
+fitted on α < 1 only (D55).
 """
 function estimate_alpha_c(df::DataFrame)
     rows = []
@@ -87,7 +88,10 @@ function estimate_alpha_c(df::DataFrame)
         α = Float64.(term.alpha)
         y = Float64.(term.outcome .== "span")
         lg = logistic_estimate(α, y)
-        ln = linear_estimate(α, y)
+        # p = 1 − α is only a probability for α < 1; above it p = 0, which would bend
+        # the line (D55).
+        lin = α .< 1
+        ln = linear_estimate(α[lin], y[lin])
         ip = interpolation_estimate(α, y)
         push!(rows, (beta = β, mu_over_beta = first(d.mu) / β, nu_over_beta = first(d.nu) / β,
                      n_terminated = nrow(term), n_cutoff = nrow(d) - nrow(term),
@@ -185,4 +189,35 @@ function analyse_sweep(dir::AbstractString; io::IO = stdout)
     end
     println(io, "Analysis written to ", out)
     return est
+end
+
+"""
+    finite_size_table(dirs) -> (table, trend)
+
+Finite-size check (D51, D56): collects `analysis/estimates.csv` of several sweep folders
+that differ only in N into one table (N, β, µ/β, α_c, SE, z against 0.5), and fits the
+trend α_c = a + b·log10(N) by weighted least squares (weights 1/SE²) over all rows.
+`trend` holds b, its SE and z = b/SE; |z| < 2 means no detectable dependence on N.
+"""
+function finite_size_table(dirs::AbstractVector{<:AbstractString})
+    rows = []
+    for d in dirs
+        N = TOML.parsefile(joinpath(d, "config.toml"))["N"]
+        est = CSV.read(joinpath(d, "analysis", "estimates.csv"), DataFrame)
+        for r in eachrow(est)
+            push!(rows, (N = N, beta = r.beta, mu_over_beta = r.mu_over_beta,
+                         alpha_c = r.alpha_c, se = r.se, z_vs_half = (r.alpha_c - 0.5) / r.se,
+                         folder = basename(normpath(d))))
+        end
+    end
+    table = sort!(DataFrame(rows), [:mu_over_beta, :N])
+    X = hcat(ones(nrow(table)), log10.(table.N))
+    W = 1 ./ table.se .^ 2
+    A = X' * (W .* X)
+    b = A \ (X' * (W .* table.alpha_c))
+    V = inv(A)
+    trend = (intercept = b[1], slope_per_decade = b[2], se_slope = sqrt(V[2, 2]),
+             z_slope = b[2] / sqrt(V[2, 2]),
+             pooled_alpha_c = sum(W .* table.alpha_c) / sum(W), pooled_se = sqrt(1 / sum(W)))
+    return table, trend
 end
