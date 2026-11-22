@@ -10,6 +10,7 @@ wait for his go-ahead. "Spec" means `docs/MODEL_SPEC.md`.
 |---|---|
 | Mon 23 Nov 2026 | Project meeting: show running code (target: Phases 1–4, scenario demo) |
 | Mon 30 Nov 2026 | Project meeting: verified model and first results (checks, mini-experiment, pilot sweeps) |
+| Fri 27 Nov 2026, 18:00 | Assignment "Reflect on Experiment Language" (2–4 pages; material in `docs/EXPERIMENT_LANGUAGE_NOTES.md`, D59–D62) |
 | Fri 4 Dec 2026, 08:30 (upload by 18:00) | Exam Part 2: presentation (10–20 min + Q&A), must show the model in action |
 | Fri 11 Dec 2026, 18:00 | Exam Part 1: project report (max 10 pages, Wiseflow) |
 

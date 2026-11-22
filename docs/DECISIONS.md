@@ -522,6 +522,30 @@ show the whole curve against 1 − α, N = 50 and 100 serve the finite-size chec
 main figures (axes, what they show, observed behaviour, the purpose they answer) plus
 the scenario demo; a short meeting summary goes to `docs/MEETING_2026-11-23.md`.
 
+## D59 — Scope of the experiment language (Assignment "Reflect on Experiment Language")   (2026-11-22, decided by Gard)
+Question (Q62): the implemented experiment language (TOML configs) expresses only
+explore runs and sweeps; the correctness checks (`verify.jl`), the N mini-experiment and
+the α scan are hard-coded scripts. What should the EBNF and semantics cover?
+Options considered: (a) the implemented TOML only; (b) the implemented part plus a
+proposed, clearly marked extension for the other experiments; (c) implement the extension.
+Decision: (b). Implemented and proposed parts are kept apart; no code change.
+
+## D60 — Sample experiments for the assignment   (2026-11-22, decided by Gard)
+Decision (Q63): three samples of different kinds: demonstration (critical scenario,
+seeds 8402/8401 at α = 0.48), prediction (fine sweep N = 250 as a group with defined
+variations, combined by logistic fit and finite-size trend), correctness (engine vs
+reference simulator, or the confrontation check; combined by z-values and D38).
+
+## D61 — Preparation of the assignment   (2026-11-22, decided by Gard)
+Decision (Q64): Claude writes `docs/EXPERIMENT_LANGUAGE_NOTES.md`, an inventory of what
+the project has for each point of the assignment (not answers); Gard goes through it with
+Claude one point at a time and writes the text himself. The assignment is written so the
+final report can cite it for the experimental setup and logic.
+
+## D62 — Diagram notation for the experiment class diagram   OPEN
+Question (Q65): PlantUML (text in the repo, PDF export) or the tool Gard used for the
+A3/A5 diagrams. To be settled when the "Experiment concepts" point is reached.
+
 ## D10 — Reference value of α_c   (2026-11-17, decided by Gard)
 Question: spec §9.3 (copied from A4 §3.3) gave α_c = 0.437344654(21).
 Decision: use the paper's value, α_c = 0.43734613(57) (Alemi et al. 2015, §IV and

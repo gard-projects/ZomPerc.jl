@@ -118,6 +118,7 @@ of what changes you have made during the implementation phase".
 | D56 | Finite-size check as a figure α_c vs N plus a weighted trend in log10 N. | A3 §2.3, spec §14 | One number answers "does α_c depend on N?". | Gard |
 | D57 | Logistic k reported with its grid, as the logistic form of a line (k = 4 ↔ slope −1). | A3 §1.3 | k depends on the fit range when the curve is a line. | Gard |
 | D58 | Headline α_c from fine N = 250; `docs/RESULTS.md` describes figures and commands. | A3 §3.3 | Fine grid has M = 1000 near the threshold at the production N. | Gard |
+| D59 | Experiment language described as the implemented TOML configs plus a proposed (not implemented) extension for checks, mini-experiment and scan. | Assignment "Reflect on Experiment Language" | Checks and setup experiments are scripts today. | Gard |
 | D8 | `scripts/demo.jl`, `scripts/scan.jl`, `scripts/analyse.jl` added next to `run.jl`; a sweep runs its analysis automatically. | A3 §2.1 | One-command demo and reproducible figures from a run folder. | Gard |
 
 Also note any difference between the code and the Assignment 5 class diagram or the
