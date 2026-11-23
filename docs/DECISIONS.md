@@ -542,9 +542,98 @@ the project has for each point of the assignment (not answers); Gard goes throug
 Claude one point at a time and writes the text himself. The assignment is written so the
 final report can cite it for the experimental setup and logic.
 
-## D62 — Diagram notation for the experiment class diagram   OPEN
-Question (Q65): PlantUML (text in the repo, PDF export) or the tool Gard used for the
-A3/A5 diagrams. To be settled when the "Experiment concepts" point is reached.
+## D62 — Diagram notation for the experiment class diagram   (2026-11-23, decided by Gard)
+Question (Q65, Q19): PlantUML (text in the repo, PDF export) or the tool Gard used for the
+A3/A5 diagrams.
+Facts: no PlantUML, Java, Graphviz or Mermaid CLI on the Coder server.
+Decision: Gard draws the class diagram as `.drawio` with claude.ai (UML look, consistent
+with earlier assignments); Claude Code supplies the concept table (point 4 of
+`EXPERIMENT_LANGUAGE_NOTES.md`).
+
+## D63 — Synchronised animation of lattice and state counts   (2026-11-23, decided by Gard)
+Background: feedback from the 23 Nov meeting (GIF liked; wish for counts in sync, speed
+control, pause, and a small-lattice presentation mode).
+Question (Q1, Q2, Q8): how to show the counts in sync with the lattice, and how to pause.
+Facts: a GIF has no pause control in any viewer; the presentation is PowerPoint, which
+gives an embedded MP4 play/pause, scrub bar and click-to-pause, but no playback-speed
+control.
+Decision: one combined animation, lattice left and S/E/Z/R counts right, curves drawn
+progressively up to the current t on fixed axes, with a time cursor. Written as
+`animation.mp4` (for PowerPoint) and `animation.gif` alongside the existing
+`lattice.gif` (kept, so earlier outputs and D22 stay valid). No new dependency (Makie's
+bundled ffmpeg).
+Consequences for the spec/report: an addition to A3 Table 1's outputs; the report keeps
+the final `state_counts.pdf` and does not use the animation (Q5).
+
+## D64 — Playback speed   (2026-11-23, decided by Gard)
+Question (Q3, Q8): a speed option at render time or a slider on the video?
+Decision: at render time (PowerPoint cannot change a video's speed). Config key
+`frames_per_second` (optional; default 15 in explore mode, 8 in presentation mode) and a
+CLI override `--fps`. A slower copy is a re-run of the same seed (identical run, D2).
+
+## D65 — Presentation mode   (2026-11-23, decided by Gard)
+Question (Q4, Q9, Q10): what the "presentation mode" asked for at the meeting is.
+Facts (400 runs per row, β = µ = ν = 1): p̂(span) at α = 0.2 / 0.48 / 0.8 is
+0.83 / 0.56 / 0.26 at N = 5 and 0.83 / 0.56 / 0.24 at N = 7; a spanning run at α = 0.48
+has a median of 93 events at N = 5 and 223 at N = 7.
+Decision: a third config mode, `mode = "presentation"`, output in
+`results/presentation/`. One frame per real event (not per τ), plus the initial state;
+the frame title names the event (bite, kill, move, conversion) and the changed cells are
+outlined. Count panel x-axis is simulated time t. Default lattice N = 5 (odd, so the
+initial zombie sits at the exact centre cell); N = 7 as an optional second set.
+Consequences for the spec/report: the experiment language gains an implemented mode
+(EBNF, semantics). An exploratory-run variant, not a new kind of experiment.
+
+## D66 — Presentation scenarios   (2026-11-23, decided by Gard)
+Decision (Q11): `configs/presentation/` holds contained, spanning, critical_span and
+critical_contained at N = 5 (and an N = 7 set), with seeds chosen by the same rules
+fixed in advance (D15, D24) from a scan at that N (`scripts/scan.jl --N 5
+--presentation`). `scripts/demo.jl --presentation` runs them all with one command.
+
+## D67 — Experiment language: what the code must cover   (2026-11-23, decided by Gard)
+Question (Q12, Q17, Q18): which code is needed before Gard writes the assignment?
+Decision: (1) `run.jl --config X --dry-run` validates a config and prints the experiment
+it entails (number of replications and the (j, b, a, k, β, α, κ, seed) table) without
+running anything; this makes point 6 ("which concrete experiments does it entail")
+executable. (2) The scan, `verify.jl` and the N mini-experiment stay scripts; they are
+the *proposed* extension of the language (D59 unchanged). This matches their role as
+mini-experiments that precede the sweeps. (3) Presentation mode (D65) joins the
+implemented EBNF.
+
+## D68 — Static-lattice check (µ = 0) dropped   (2026-11-23, decided by Gard)
+Question (Q14): do the optional static check of D9(b)/D37?
+Decision: dropped. Reason (Gard): our model differs from Alemi et al.'s in core logic
+(movement through R cells, D21; span = S = 0); making it static would need a separate
+mode, a new terminal outcome and a wrapping criterion, i.e. a different model, not the
+one developed and verified here. Replaces D37.
+
+## D69 — Role of Alemi et al.   (2026-11-23, decided by Gard)
+Question (Q20, Q22): how does the report relate our results to Alemi et al. (2015)?
+Decision: Alemi et al. are the inspiration for the model, not a benchmark. No purpose or
+sub-purpose requires a comparison, and the core logic differs too much for one. Their
+static-lattice α_c (D10) is context only. Docs that said "differs from Alemi's 0.437" are
+reworded accordingly; older decision entries stay as written.
+
+## D70 — Explanation of the largest-cluster collapse (S4)   (2026-11-23, decided by Gard)
+Question (Q13, Q21, Q23): why does the largest E/Z cluster collapse near α ≈ 0.4?
+Facts (existing sweeps, spanning runs only): every confrontation ends in a bite (rate β)
+or a kill (rate κ), so kills ≈ α·bites; a spanning run bites every S cell, so its final
+share of agent cells is 1 − R/N² = 1 − α (matches to three decimals at N = 250). The
+median largest cluster (share of N²) at N = 250 is 0.68 / 0.60 / 0.25 / 0.07 / 0.02 at
+α = 0.30 / 0.35 / 0.40 / 0.42 / 0.45; at α = 0.44 it is 0.24 / 0.11 / 0.03 for
+N = 50 / 100 / 250 (sharpening with N).
+Decision: the collapse is explained as (approximately) site percolation of the final
+pattern of agent cells, occupation 1 − α, square-lattice threshold p_c ≈ 0.5927, i.e. a
+giant cluster only for α < 1 − p_c ≈ 0.407. It is a geometric transition of the final
+pattern, separate from the spanning threshold, and does not affect p̂. It answers S4.
+One figure (largest-cluster share vs α for N = 50, 100, 250, line at 1 − p_c) from the
+existing sweeps; 2–3 sentences in RESULTS and REPORT_NOTES. Caveat: R cells are not
+placed independently, so "approximately".
+
+## D71 — Plan for 23–24 Nov   (2026-11-23, decided by Gard)
+Decision: everything before Gard writes the assignment, ideally today or tomorrow:
+animation, speed, presentation mode and its scenarios, `--dry-run`, the cluster figure,
+then the docs (notes, decisions, report notes, logs), committing after tests pass.
 
 ## D10 — Reference value of α_c   (2026-11-17, decided by Gard)
 Question: spec §9.3 (copied from A4 §3.3) gave α_c = 0.437344654(21).

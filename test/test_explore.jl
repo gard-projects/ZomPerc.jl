@@ -24,7 +24,8 @@
             @test startswith(dir, joinpath(root, "explore"))
             for f in ("config.toml", "Manifest.toml", "versions.txt", "summary.toml",
                       "timeseries.csv", "cluster_sizes.csv", "latent_periods.csv",
-                      "lattice.gif", "state_counts.png", "state_counts.pdf",
+                      "lattice.gif", "animation.mp4", "animation.gif",
+                      "state_counts.png", "state_counts.pdf",
                       "still_first.png", "still_middle.pdf", "still_last.png")
                 @test isfile(joinpath(dir, f))
             end

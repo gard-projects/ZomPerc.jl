@@ -275,7 +275,8 @@ and the regime classification of Table 1.
 Alemi et al. report α_c = 0.43734613(57) for the 2D static lattice (§IV, Fig. 7; A4
 §3.3 quoted it wrongly as 0.437344654(21), see D10). Reference point
 only, **not** a verification target: our model adds movement and an exposed state, uses a
-finite lattice, and defines α_c via the span crossing (A4 §3.3).
+finite lattice, and defines α_c via the span crossing (A4 §3.3). D69: Alemi et al. are
+the inspiration for the model, not a benchmark; no comparison is made.
 
 ## 10. Usage modes and configuration (A2 §2, A3 §2.1, A4 §1)
 

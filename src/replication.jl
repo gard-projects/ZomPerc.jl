@@ -4,21 +4,24 @@
 """
     RunOptions(; cutoff_time = Inf, cutoff_events = typemax(Int), snapshot_interval = Inf,
                cluster_interval = typemax(Int), capture_snapshots = false,
-               record_diagnostics = false, debug_checks = false)
+               record_diagnostics = false, debug_checks = false,
+               snapshot_every_event = false)
 
 Keyword constructor, mainly for tests and scripts; configs are built by `load_config`.
 """
 RunOptions(; cutoff_time = Inf, cutoff_events = typemax(Int), snapshot_interval = Inf,
            cluster_interval = typemax(Int), capture_snapshots = false,
-           record_diagnostics = false, debug_checks = false) =
+           record_diagnostics = false, debug_checks = false,
+           snapshot_every_event = false) =
     RunOptions(cutoff_time, cutoff_events, snapshot_interval, cluster_interval,
-               capture_snapshots, record_diagnostics, debug_checks)
+               capture_snapshots, record_diagnostics, debug_checks, snapshot_every_event)
 
 """
     Series
 
 Time series of an exploratory run (A3 Table 1, spec §11): one row per snapshot (every τ
-of simulated time, plus the final state) with the counts, the largest cluster and the
+of simulated time, plus the final state; in presentation mode the initial state and
+the state after every real event, D65) with the counts, the largest cluster and the
 number of clusters; all cluster sizes in long format; and, when snapshots are
 captured, one frame per snapshot (cell codes 0 = S, 1 = E, 2 = Z, 3 = R).
 """
@@ -120,6 +123,7 @@ function run_model!(model, seed::Integer, options::RunOptions; series::Bool = fa
     rec = Recorder(series, series && options.capture_snapshots, options)
     origin = isempty(allids(model)) ? (1, 1) : model[minimum(allids(model))].pos
     start_clocks!(model)
+    rec.per_event && record_snapshot!(rec, model, abmtime(model))   # initial state (D65)
     outcome = terminal_outcome(model)
     queue = abmqueue(model)
     while outcome === :running
@@ -135,6 +139,7 @@ function run_model!(model, seed::Integer, options::RunOptions; series::Bool = fa
         events_before = n_events(lat)
         step!(model)                    # exactly one queue entry (maybe out of date)
         n_events(lat) == events_before && continue
+        rec.per_event && record_snapshot!(rec, model, abmtime(model))
         if n_events(lat) >= rec.next_cluster_sample
             sample_clusters!(rec, model)
             rec.next_cluster_sample = next_sample_after(n_events(lat), options.cluster_interval)
@@ -164,6 +169,7 @@ mutable struct Recorder
     const keep_series::Bool
     const capture::Bool
     const τ::Float64
+    const per_event::Bool               # presentation mode: a snapshot after every event
     next_snapshot::Int                  # index k of the next snapshot time k·τ
     next_cluster_sample::Int            # real-event count of the next cluster sample
     max_cluster::Int
@@ -172,7 +178,8 @@ end
 
 function Recorder(keep_series::Bool, capture::Bool, o::RunOptions)
     K = o.cluster_interval
-    return Recorder(keep_series, capture, o.snapshot_interval, 0,
+    return Recorder(keep_series, capture, o.snapshot_interval,
+                    keep_series && o.snapshot_every_event, 0,
                     K == typemax(Int) ? typemax(Int) : K, 0, Series())
 end
 
@@ -214,7 +221,7 @@ end
 function final_sample!(rec::Recorder, model)
     t = abmtime(model)
     already_recorded = !isempty(rec.series.t) && last(rec.series.t) == t
-    if rec.keep_series && isfinite(rec.τ) && !already_recorded
+    if rec.keep_series && (isfinite(rec.τ) || rec.per_event) && !already_recorded
         record_snapshot!(rec, model, t)
     else
         sample_clusters!(rec, model)

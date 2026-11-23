@@ -69,6 +69,99 @@ function write_gif(path, frames::Vector{Matrix{UInt8}}, times, label,
 end
 
 """
+    write_animation(paths, s::Series, label, origin; framerate = 15, max_frames = 300,
+                    events = nothing)
+
+The lattice (left) and the S, E, Z, R counts (right) animated in sync (D63): the count
+curves are drawn up to the current snapshot on fixed axes, with a vertical line at the
+current time; the last frame is held for one second. One file per path in `paths`; the extension picks the format (`.mp4` for
+PowerPoint, which can pause it; `.gif`). Explore runs are thinned like `write_gif`. In
+presentation mode `events` is the event trace: frame k > 1 shows the state after
+`events[k-1]`, whose kind goes in the title and whose cells are outlined (D65).
+"""
+function write_animation(paths, s::Series, label, origin::NTuple{2, Int};
+                         framerate = 15, max_frames = 300,
+                         events::Union{Nothing, Vector{EventRecord}} = nothing)
+    n = length(s.frames)
+    # One event per frame after the first; a time cut-off adds one final frame without.
+    events === nothing || length(events) in (n - 1, n - 2) || throw(ArgumentError(
+        "presentation animation needs one event per frame after the first"))
+    stride = events === nothing ? cld(n, max_frames) : 1
+    # The final frame is held for one second, so short runs stay readable when looping.
+    picks = [unique([collect(1:stride:n); n]); fill(n, framerate)]
+    N = size(s.frames[1], 1)
+    c = N ÷ 2 + 1
+
+    f = Observable(centred(s.frames[1], origin))
+    title = Observable("")
+    fig = Figure(size = (1180, 560), fontsize = 14)
+    Label(fig[0, 1:3], label; fontsize = 14, color = :grey30)
+    ticks = ([1, c, N], string.([1 - c, 0, N - c]))
+    ax = Axis(fig[1, 1]; title, aspect = DataAspect(), yreversed = true,
+              xlabel = "columns from the initial zombie",
+              ylabel = "rows from the initial zombie", xticks = ticks, yticks = ticks)
+    heatmap!(ax, 1:N, 1:N, @lift(permutedims($f));
+             colormap = cgrad(STATE_COLOURS, 4; categorical = true),
+             colorrange = (-0.5, 3.5))
+    if N <= GRID_MAX_N
+        vlines!(ax, 0.5:1:N+0.5; color = colorant"#D9D9D9", linewidth = 0.5)
+        hlines!(ax, 0.5:1:N+0.5; color = colorant"#D9D9D9", linewidth = 0.5)
+    end
+    # Cells changed by the shown event, in view coordinates (x = column, y = row).
+    changed = Observable(Rect2f[])
+    events === nothing || poly!(ax, changed; color = :transparent,
+                                strokecolor = EVENT_OUTLINE, strokewidth = 4)
+
+    t_max = max(last(s.t), eps())
+    count_ax = Axis(fig[1, 2]; title = "state counts", xlabel = "simulated time t",
+                    ylabel = "count", limits = ((0, t_max), (0, N * N)))
+    upto = Observable(1)
+    for (v, col, name) in zip((s.S, s.E, s.Z, s.R), STATE_COLOURS, STATE_LABELS)
+        pts = @lift(Point2f.(view(s.t, 1:$upto), view(v, 1:$upto)))
+        stairs!(count_ax, pts; step = :post, linewidth = 2, label = name,
+                color = col == colorant"#FFFFFF" ? colorant"#7F7F7F" : col)
+    end
+    vlines!(count_ax, @lift([s.t[$upto]]); color = :grey50, linestyle = :dash)
+    Legend(fig[1, 3],
+           [PolyElement(color = col, strokecolor = :grey60, strokewidth = 1)
+            for col in STATE_COLOURS], STATE_LABELS; framevisible = false)
+    colsize!(fig.layout, 1, Aspect(1, 1.0))
+
+    for path in paths
+        record(fig, path, picks; framerate) do k
+            f[] = centred(s.frames[k], origin)
+            upto[] = k
+            if events === nothing
+                title[] = "t = $(round(s.t[k]; digits = 2))"
+            else
+                title[] = event_title(events, k, n)
+                changed[] = (k == 1 || k - 1 > length(events)) ? Rect2f[] :
+                    [Rect2f(x[2] - 0.5, x[1] - 0.5, 1, 1)
+                     for x in unique(view_cell.((events[k-1].x, events[k-1].y), Ref(origin), N))]
+            end
+        end
+    end
+    return paths
+end
+
+const EVENT_OUTLINE = colorant"#2166AC"     # blue: distinct from white, reds and black
+const EVENT_NAMES = Dict(BiteEvent => "bite", KillEvent => "kill", MoveEvent => "move",
+                         ConversionEvent => "conversion")
+
+function event_title(events, k, n)
+    k == 1 && return "initial state    t = 0"
+    k - 1 > length(events) && return "stopped at the cut-off"
+    e = events[k-1]
+    return "event $(k - 1)/$(n - 1): $(EVENT_NAMES[e.kind])    t = $(round(e.t; digits = 2))"
+end
+
+# Where lattice cell (i, j) is drawn after `centred` (D31): the same periodic shift.
+function view_cell(x::NTuple{2, Int}, origin::NTuple{2, Int}, N::Int)
+    c = N ÷ 2 + 1
+    return (mod1(x[1] + c - origin[1], N), mod1(x[2] + c - origin[2], N))
+end
+
+"""
     write_stills(dir, frames, times, label, origin)
 
 The first, middle and last snapshot as `still_first`, `still_middle`, `still_last`

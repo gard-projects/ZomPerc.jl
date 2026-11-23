@@ -7,7 +7,8 @@
 Settings of a replication that are not model parameters (A4 Table 4): cut-offs
 (absent ⇒ `Inf` / `typemax(Int)`; at least one is required), snapshot interval τ
 (explore mode; `Inf` in sweeps), cluster sampling interval K in real events
-(sweeps, D3; default N²), and the output and checking flags.
+(sweeps, D3; default N²), and the output and checking flags. `snapshot_every_event`
+(presentation mode, D65) takes a snapshot after every real event instead of every τ.
 """
 struct RunOptions
     cutoff_time::Float64
@@ -17,20 +18,26 @@ struct RunOptions
     capture_snapshots::Bool
     record_diagnostics::Bool
     debug_checks::Bool
+    snapshot_every_event::Bool
 end
 
 """
     ExploreConfig
 
-A validated exploratory single-run configuration (`mode = "explore"`, A2 §2 situation 1).
-`category` is `:explore` or `:setup` (D8) and selects the output folder.
+A validated single-run configuration: `mode = "explore"` (A2 §2 situation 1, snapshots
+every τ) or `mode = "presentation"` (D65, one snapshot per event, small lattice).
+`category` is `:explore`, `:setup` (D8) or `:presentation` and selects the output
+folder; `frames_per_second` is the playback speed of the animations (D64).
 """
 struct ExploreConfig
     params::Params
     seed::Int
     options::RunOptions
     category::Symbol
+    frames_per_second::Int
 end
+
+is_presentation(cfg::ExploreConfig) = cfg.options.snapshot_every_event
 
 """
     SweepConfig
@@ -54,7 +61,11 @@ end
 const EXPLORE_REQUIRED = ("mode", "beta", "alpha", "mu", "nu", "N", "seed",
                           "snapshot_interval", "capture_snapshots")
 const EXPLORE_OPTIONAL = ("cutoff_time", "cutoff_events", "record_diagnostics",
-                          "debug_checks", "category")
+                          "debug_checks", "category", "frames_per_second")
+const PRESENTATION_REQUIRED = ("mode", "beta", "alpha", "mu", "nu", "N", "seed")
+const PRESENTATION_OPTIONAL = ("cutoff_time", "cutoff_events", "record_diagnostics",
+                               "debug_checks", "frames_per_second")
+const DEFAULT_FPS = (explore = 15, presentation = 8)     # D64
 const SWEEP_REQUIRED = ("mode", "betas", "alphas", "mu", "nu", "N", "M", "base_seed")
 const SWEEP_OPTIONAL = ("cutoff_time", "cutoff_events", "capture_snapshots",
                         "record_diagnostics", "debug_checks", "cluster_interval",
@@ -94,11 +105,15 @@ function parse_config(d::AbstractDict)
     if mode == "explore"
         check_keys(d, EXPLORE_REQUIRED, EXPLORE_OPTIONAL)
         return parse_explore(d)
+    elseif mode == "presentation"
+        check_keys(d, PRESENTATION_REQUIRED, PRESENTATION_OPTIONAL)
+        return parse_presentation(d)
     elseif mode == "sweep"
         check_keys(d, SWEEP_REQUIRED, SWEEP_OPTIONAL)
         return parse_sweep(d)
     else
-        throw(ConfigError("mode must be \"explore\" or \"sweep\", got \"$mode\""))
+        throw(ConfigError(
+            "mode must be \"explore\", \"presentation\" or \"sweep\", got \"$mode\""))
     end
 end
 
@@ -107,8 +122,22 @@ function parse_explore(d)
                     get_rate(d, "nu"), get_N(d))
     options = parse_options(d; N = params.N, snapshots = true)
     return ExploreConfig(params, get_int(d, "seed"), options,
-                         get_category(d, :explore))
+                         get_category(d, :explore), get_fps(d, DEFAULT_FPS.explore))
 end
+
+# D65: an exploratory run with one snapshot per real event (always captured).
+function parse_presentation(d)
+    params = Params(get_rate(d, "beta"), get_rate(d, "alpha"), get_rate(d, "mu"),
+                    get_rate(d, "nu"), get_N(d))
+    o = parse_options(d; N = params.N, snapshots = false)
+    options = RunOptions(o.cutoff_time, o.cutoff_events, Inf, typemax(Int), true,
+                         o.record_diagnostics, o.debug_checks, true)
+    return ExploreConfig(params, get_int(d, "seed"), options, :presentation,
+                         get_fps(d, DEFAULT_FPS.presentation))
+end
+
+get_fps(d, default) = haskey(d, "frames_per_second") ?
+    get_positive_int(d, "frames_per_second") : default
 
 function parse_sweep(d)
     betas = get_grid(d, "betas")
@@ -150,7 +179,7 @@ function parse_options(d; N::Int, snapshots::Bool)
     end
     return RunOptions(cutoff_time, cutoff_events, τ, K, capture,
                       get_bool(d, "record_diagnostics", false),
-                      get_bool(d, "debug_checks", false))
+                      get_bool(d, "debug_checks", false), false)
 end
 
 # --- field readers: each throws a ConfigError that names the field ---------------
@@ -308,18 +337,45 @@ gridpoint_params(cfg::SweepConfig, b::Integer, a::Integer) =
 """
     results_category(cfg) -> String
 
-Top-level folder under `results/` for this run: "explore", "batch" or "setup"
-(A3 §3.1, D5, D8).
+Top-level folder under `results/` for this run: "explore", "presentation", "batch" or
+"setup" (A3 §3.1, D5, D8, D65).
 """
 results_category(cfg::Union{ExploreConfig, SweepConfig}) = String(cfg.category)
+
+# --- the experiment a config entails (D67) ------------------------------------------
+
+"""
+    entailed_replications(cfg) -> DataFrame
+
+The replications a valid config entails (the meaning of the config, D67), one row each:
+grid index j, β index b, α index a, replication k, β, α, κ = α·β (D16), µ, ν, N and
+seed. A sweep entails every (b, a, k) with seed s0 + j·M + k (D2), sorted by (j, k); an
+explore or presentation config entails one replication (j = 0, k = 1). Nothing runs.
+"""
+function entailed_replications(cfg::SweepConfig)
+    rows = [(j = grid_index(cfg, b, a), b = b, a = a, k = k, beta = cfg.betas[b],
+             alpha = cfg.alphas[a], kappa = gridpoint_params(cfg, b, a).κ, mu = cfg.μ,
+             nu = cfg.ν, N = cfg.N, seed = replication_seed(cfg, b, a, k))
+            for b in eachindex(cfg.betas) for a in eachindex(cfg.alphas) for k in 1:cfg.M]
+    return DataFrame(rows)
+end
+
+function entailed_replications(cfg::ExploreConfig)
+    p = cfg.params
+    return DataFrame([(j = 0, b = 1, a = 1, k = 1, beta = p.β, alpha = p.α, kappa = p.κ,
+                       mu = p.μ, nu = p.ν, N = p.N, seed = cfg.seed)])
+end
 
 # --- human-readable summary (printed by run.jl) -------------------------------------
 
 function Base.show(io::IO, ::MIME"text/plain", cfg::ExploreConfig)
     p, o = cfg.params, cfg.options
-    println(io, "Explore run → results/", results_category(cfg))
+    println(io, is_presentation(cfg) ? "Presentation run" : "Explore run",
+            " → results/", results_category(cfg))
     println(io, "  β = $(p.β), α = $(p.α) (κ = $(p.κ)), μ = $(p.μ), ν = $(p.ν), N = $(p.N)")
-    println(io, "  seed = $(cfg.seed), snapshot interval τ = $(o.snapshot_interval)")
+    println(io, "  seed = $(cfg.seed), snapshots ",
+            is_presentation(cfg) ? "after every event" : "every τ = $(o.snapshot_interval)",
+            ", animation at $(cfg.frames_per_second) frames/s")
     print_options(io, o)
 end
 

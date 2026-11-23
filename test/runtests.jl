@@ -15,6 +15,7 @@ using ZomPerc: ReplicationFailure
     include("test_replication.jl")
     include("test_clusters.jl")
     include("test_explore.jl")
+    include("test_presentation.jl")
     include("test_statistics.jl")
     include("test_batch.jl")
     include("test_analysis.jl")

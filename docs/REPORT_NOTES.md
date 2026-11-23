@@ -48,9 +48,10 @@ zombie lineages the outbreak is contained only if all die out, ≈ α^k (0.1 % f
 at α = 0.5), which is why no contained run grew beyond 18 bites. The independence of
 lineages is an approximation on the lattice (neighbouring zombies share susceptible
 neighbours); any remaining deviation of p̂ from 1 − α is measured by the sweeps.
-The percolation threshold 0.43734613(57) of the static lattice needs µ = 0 (zombies
+The percolation threshold 0.43734613(57) of Alemi's static lattice needs µ = 0 (zombies
 walled in by removed cells), which A4 excludes because S = 0 would then rarely be
-reached. With M = 100 per point p̂ looked slightly above 1 − α (e.g. 0.74 vs 0.70 at
+reached. Alemi et al. are the inspiration for the model, not a benchmark (D69): the
+core logic differs, so no comparison is made, and the static check was dropped (D68). With M = 100 per point p̂ looked slightly above 1 − α (e.g. 0.74 vs 0.70 at
 α = 0.3); the M = 400 scan (20 Nov, µ = 1, N = 50) is much closer: 0.72 / 0.61 / 0.55 /
 0.47 at α = 0.3 / 0.4 / 0.45 / 0.5, so the earlier excess was mostly noise. Whether a
 small systematic deviation remains is a question for the sweeps.
@@ -101,7 +102,7 @@ of what changes you have made during the implementation phase".
 | D34 | Grid lines between cells for N ≤ 60. | — | Shows neighbouring cells and the 4-neighbourhood at demo size. | Gard |
 | D35 | Independent Gillespie direct-method simulator as a cross-check of the scheduler. | A4 §3.3, spec §9.2 | Tests the D1 machinery as a whole. | Gard |
 | D36 | p̂ ≈ 1 − α treated as a result, not a pass/fail check. | — | The formula is an approximation on the lattice. | Gard |
-| D37 | Static-limit check (µ = 0) after Phases 6–7. | A3 §3.3, D9 | Batch and analysis first; the check explains D21's mechanism. | Gard |
+| D37 | Static-limit check (µ = 0) after Phases 6–7 (later dropped, D68). | A3 §3.3, D9 | Batch and analysis first; the check explains D21's mechanism. | Gard |
 | D38 | Pass rule: \|z\| < 2 pass; 2–3 re-run once with 4× samples; ≥ 3 fail; all z reported. | spec §9.2, A4 §3.3 | ≈ 10 checks would give a chance failure at 2 SE with ≈ 40 % probability. | Gard |
 | D39 | An "inconclusive" check keeps that label; a targeted investigation (≥ 10× samples, reference simulator) is reported next to it. | spec §9.2 | A rule fixed in advance is not relabelled after seeing the result. | Gard |
 | D40 | Explicit resume `run.jl --resume <folder>` using the folder's copied config. | A3 §3.2 ("loss") | Resuming is deliberate and cannot change grid or seeds. | Gard |
@@ -120,6 +121,15 @@ of what changes you have made during the implementation phase".
 | D58 | Headline α_c from fine N = 250; `docs/RESULTS.md` describes figures and commands. | A3 §3.3 | Fine grid has M = 1000 near the threshold at the production N. | Gard |
 | D59 | Experiment language described as the implemented TOML configs plus a proposed (not implemented) extension for checks, mini-experiment and scan. | Assignment "Reflect on Experiment Language" | Checks and setup experiments are scripts today. | Gard |
 | D8 | `scripts/demo.jl`, `scripts/scan.jl`, `scripts/analyse.jl` added next to `run.jl`; a sweep runs its analysis automatically. | A3 §2.1 | One-command demo and reproducible figures from a run folder. | Gard |
+| D62 | Experiment class diagram drawn as `.drawio` with claude.ai. | Assignment "Reflect on Experiment Language" | No diagram tool on the server; UML look consistent with A3/A5. | Gard |
+| D63 | Synchronised animation (lattice + S/E/Z/R counts drawn up to the current time) as `animation.mp4` and `animation.gif`, next to `lattice.gif`. | A3 Table 1 (GIF only) | Meeting feedback 23 Nov; a GIF cannot be paused, an MP4 in PowerPoint can. | Gard |
+| D64 | Playback speed `frames_per_second` (15 explore, 8 presentation) and `--fps`. | — | PowerPoint has no speed control, so speed is fixed when rendering. | Gard |
+| D65 | Third mode `presentation`: N = 5 (or 7), one frame per real event, event named in the title and its cells outlined; output `results/presentation/`. | A2 §2, A3 §2.1 (explore and batch only) | Meeting wish: show the lattice configuration event by event in the talk. | Gard |
+| D66 | Presentation scenario configs at N = 5 and 7, seeds by the D15 rules (`scan.jl --presentation --N 5`); `demo.jl --presentation`. | A2 §3 | Same rules fixed in advance; turned out to be the same seeds as at N = 50. | Gard |
+| D67 | `run.jl --dry-run` prints the replications a config entails; scan, verify and mini_N stay scripts (proposed language extension). | Assignment "Reflect on Experiment Language" | Makes the semantics executable; scripts are mini-experiments before the sweeps. | Gard |
+| D68 | Static-lattice check (µ = 0) dropped (replaces D37). | A3 §3.3, D9, D37 | Would need a static mode, a new terminal outcome and a wrapping criterion: a different model. | Gard |
+| D69 | Alemi et al. are the model's inspiration, not a benchmark; no comparison with their α_c. | A3 §3.3, A4 §3.3 | Core logic differs (movement through R, span = S = 0); no purpose requires it. | Gard |
+| D70 | Largest-cluster collapse near α ≈ 0.4 explained as site percolation of the final agent pattern (occupation 1 − α, threshold α ≈ 1 − p_c ≈ 0.407); Figure 8. | A2 S4 (cluster size vs α) | Closes the open question of the 23 Nov meeting with existing data. | Gard |
 
 Also note any difference between the code and the Assignment 5 class diagram or the
 Assignment 4 state diagram (for example an extra agent attribute needed by the
@@ -412,6 +422,34 @@ tested against Agents.jl's `nearby_positions` for every cell.
 `start + i·step` and rounded to 12 decimals, so the grid contains 0.4 rather than
 0.39999999999999997, and α values in the output match the config exactly.
 
+**Per-event snapshots, `src/replication.jl`, `Recorder.per_event` (D65):** presentation
+mode reuses the explore event loop. After each *real* event (an out-of-date queue
+entry changes no counter and is skipped by the `continue` before it) one line adds a
+snapshot:
+
+```julia
+n_events(lat) == events_before && continue
+rec.per_event && record_snapshot!(rec, model, abmtime(model))
+```
+
+Together with the event trace (`trace = true`), frame k + 1 is the state just after
+event k, which is how the title and the blue outlines are drawn. A test checks that
+consecutive frames differ only in the cells of that event, and that recording does not
+change the run (D18).
+
+**Animation with Makie Observables, `src/plots.jl`, `write_animation` (D63):** the
+figure is built once; the lattice matrix, the title, the outlined cells and the number
+of points shown in the count curves are `Observable`s, and `@lift` derives the plotted
+data from them. `record(fig, path, frames)` then only updates these values for every
+frame and writes the video; the file extension (`.mp4`, `.gif`) picks the format. The
+count axes are fixed in advance (t from 0 to t_end, counts 0 to N²), so the plot does
+not rescale while it plays.
+
+**What a config entails, `src/config.jl`, `entailed_replications` (D67):** the
+meaning of a sweep config as data: one row per (b, a, k) with
+`seed = replication_seed(cfg, b, a, k)`. `run.jl --dry-run` prints it, and a test
+checks it against the seed function the sweep uses.
+
 ## 4. Pros, cons and alternatives (report §4)
 
 For each major choice: what was chosen, the alternative(s), and the trade-off as
@@ -462,6 +500,18 @@ skipped seeds and probabilities. Run all with `julia --project=. scripts/demo.jl
   zombies on its edge, that is still contained. α = 1 is the critical point of the
   branching process (each lineage neither grows nor shrinks on average); by A2's
   inequality it belongs to "contained" (p̂ = 0.02).
+
+**Presentation mode (D65, D66, 23 Nov):** the same four A2 scenarios at N = 5
+(`configs/presentation/N5/`, and `N7/`), one frame per event, run by
+`julia --project=. scripts/demo.jl --presentation [--N 7] [--fps 4]`, output in
+`results/presentation/<date>-<scenario>-N<N>-seed<seed>/` (`animation.mp4` for
+PowerPoint, `animation.gif`, `lattice.gif`, `events.csv`, stills, state counts). The
+seed rules gave the same seeds as at N = 50 (6003, 1201, 8402, 8401); a scan at N = 5
+gave p̂ = 0.83 / 0.56 / 0.26 at α = 0.2 / 0.48 / 0.8, i.e. 1 − α already on a 5 × 5
+lattice. Results at N = 5: spanning 85 events (t = 7.2), critical span 124 events
+(t = 8.6), contained 5 events (1 bite, 2 kills, t = 1.7), critical contained 1 event
+(the zombie is killed at once, t = 0.4). The two contained videos are short: that is
+early extinction (§0) shown literally; the final frame is held for 1 s.
 
 ## 6. Evidence of correctness (report §6 "Discussion")
 
@@ -571,7 +621,8 @@ k = 5.2–5.5 (fit-range effect, D57); line on α < 1 has slopes −0.985 … �
 
 Observations for the discussion:
 - p̂(α) = 1 − α over the whole range α < 1 (wide N = 250: |z| ≤ 2.2 at 19 α); α_c = 0.5
-  is the early-extinction value (D21), not Alemi's static-lattice 0.4373.
+  is the early-extinction value (D21); the model is not compared with Alemi's
+  static-lattice value (D69).
 - k ≈ 4 on the fine grid = slope −1; k does not grow with N (D57), so no sharpening
   transition in the spanning probability.
 - Contained ≈ α at every α (early-extinction figure); for α ≲ 0.45 almost all
@@ -579,8 +630,13 @@ Observations for the discussion:
   die a little later, but still early (mean bites in contained runs ≤ 15 for α ≤ 0.95).
 - Mean max cluster size (E/Z cells, wide N = 250) falls from ≈ 57 000 cells (α = 0.05) to
   ≈ 25 000 (α = 0.35), ≈ 750 (α = 0.45) and ≈ 220 (α = 0.5): a sharp change between
-  α ≈ 0.35 and 0.45, close to Alemi's α_c = 0.437, while the spanning probability shows
-  nothing there. Not yet investigated (see `docs/RESULTS.md`, open question for Gard).
+  α ≈ 0.35 and 0.45, while the spanning probability shows nothing there. Explained (D70,
+  RESULTS Figure 8): a spanning run ends with a share 1 − α of agent cells (kills ≈
+  α·bites; matches to three decimals), and that final pattern behaves like random site
+  percolation, which has a giant cluster only for 1 − α > p_c = 0.5927, i.e.
+  α < 0.407. The collapse sharpens with N (median share at α = 0.44: 0.24 / 0.11 / 0.03
+  for N = 50 / 100 / 250). A geometric transition of the final pattern, separate from
+  the spanning threshold. Caveat: R cells are not placed independently ("close to").
 - Correlations (wide N = 250, all terminated runs): max cluster with α −0.74, outbreak
   size with α −0.60, spanning with α −0.60; time to termination with β −0.17 and with α
   ≈ 0; nothing else correlates with β (|r| < 0.01). Time scales roughly as 1/β

@@ -10,6 +10,7 @@ export CellState, Susceptible, Removed, Occupied, Mode, Exposed, Zombie
 export Params, Individual, InvariantViolation, ConfigError
 export RunOptions, ExploreConfig, SweepConfig, load_config, parse_config
 export n_gridpoints, grid_index, replication_seed, gridpoint_params, results_category
+export entailed_replications, is_presentation, write_animation
 export Lattice, new_model, model_from_state, neighbour_table
 export Regime, EngagedMobile, Engaged, Roaming, Blocked, regime
 export zombie_rate, agent_rate, total_rate, count_neighbours, nth_neighbour

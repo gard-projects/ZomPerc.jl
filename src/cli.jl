@@ -17,6 +17,12 @@ function main(args::AbstractVector{<:AbstractString} = ARGS)
             help = "path to a TOML configuration file (mode = \"explore\" or \"sweep\")"
         "--resume"
             help = "resume an interrupted sweep from its run folder (uses the config copied there, D40)"
+        "--fps"
+            arg_type = Int
+            help = "frames per second of the animations (explore/presentation; overrides frames_per_second, D64)"
+        "--dry-run"
+            action = :store_true
+            help = "validate the config and print the replications it entails, without running (D67)"
     end
     parsed = try
         parse_args(args, settings)
@@ -42,17 +48,46 @@ function main(args::AbstractVector{<:AbstractString} = ARGS)
         println(stderr, "error: ", err.msg)
         return 1
     end
+    fps = parsed["fps"]
+    if fps !== nothing && (!(cfg isa ExploreConfig) || fps < 1)
+        println(stderr, "error: --fps needs an explore or presentation config and a value ≥ 1")
+        return 2
+    end
     show(stdout, MIME("text/plain"), cfg)
     println(stdout)
-    return dispatch(cfg, parsed["config"])
+    parsed["dry-run"] && return dry_run(stdout, cfg)
+    return dispatch(cfg, parsed["config"]; fps)
 end
 
-function dispatch(cfg::ExploreConfig, path::AbstractString)
-    run_explore(cfg, path)
+function dispatch(cfg::ExploreConfig, path::AbstractString; fps = nothing)
+    run_explore(cfg, path; fps = something(fps, cfg.frames_per_second))
     return 0
 end
 
-function dispatch(cfg::SweepConfig, path::AbstractString)
+"""
+    dry_run(io, cfg) -> 0
+
+Print the experiment `cfg` entails (D67): the number of replications and the first and
+last rows of [`entailed_replications`](@ref). Nothing is run or written.
+"""
+function dry_run(io::IO, cfg)
+    df = entailed_replications(cfg)
+    n = nrow(df)
+    println(io, "\nDry run: this config entails $n replication", n == 1 ? "" : "s",
+            " (nothing is run).")
+    shown = n <= 12 ? df : vcat(first(df, 6), last(df, 6))
+    show(io, shown; allrows = true, summary = false, eltypes = false,
+         show_row_number = false)
+    println(io)
+    n > 12 && println(io, "… $(n - 12) rows not shown (rows 7 to $(n - 6)).")
+    if cfg isa SweepConfig
+        println(io, "Seeds: $(minimum(df.seed)) … $(maximum(df.seed)), all distinct: ",
+                allunique(df.seed))
+    end
+    return 0
+end
+
+function dispatch(cfg::SweepConfig, path::AbstractString; fps = nothing)
     dir = run_sweep(cfg, path)
     return isfile(joinpath(dir, "errors.log")) ? 1 : 0
 end

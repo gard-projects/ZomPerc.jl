@@ -54,8 +54,18 @@ julia --project=. scripts/finite_size.jl
 # Figure 6: N mini-experiment and feasibility plot (≈ 3 min)
 julia --project=. --threads 8 scripts/mini_N.jl
 
-# Scenario demo: GIFs, stills and state counts for all scenarios (≈ 45 s)
+# Figure 8: largest-cluster collapse from the production sweeps (seconds)
+julia --project=. scripts/cluster_collapse.jl
+
+# Scenario demo: animations (MP4 + GIF), stills and state counts (≈ 45 s)
 julia --project=. scripts/demo.jl
+# Presentation mode: the four scenarios at N = 5, one frame per event (≈ 55 s)
+julia --project=. scripts/demo.jl --presentation            # add --N 7, --fps 4
+# Seeds of the presentation scenarios (D66, ≈ 20 s)
+julia --project=. --threads 8 scripts/scan.jl --presentation --N 5
+
+# Which replications a config entails, without running it (D67)
+julia --project=. run.jl --config configs/sweeps/fine_N250.toml --dry-run
 
 # Statistical verification (≈ 7 s) and the full test suite (≈ 1 min)
 julia --project=. --threads 8 scripts/verify.jl
@@ -169,16 +179,48 @@ Every figure is written as PDF (for the report) and PNG (for the slides).
   - **Duration:** scales roughly as 1/β (mean t_end at α = 0.5 is 2 375, 461, 209 and
     130 for β = 0.04, 0.25, 1 and 4) and barely depends on α. Only duration correlates
     with β (r = −0.17).
-- **Open observation:** the cluster collapse between α ≈ 0.35 and 0.45 is close to
-  Alemi's static-lattice threshold 0.437. The spanning probability shows nothing there.
-  This is not investigated yet.
+- **Cluster collapse:** explained in Figure 8 (D70).
+
+### Figure 8: collapse of the largest cluster (S4, D70)
+- **File:** `results/analysis/<date>-cluster_collapse/cluster_collapse.png`, with the
+  numbers in `cluster_collapse.csv`. Made by `scripts/cluster_collapse.jl` from the fine
+  (N = 50, 100, 250) and wide (N = 100, 250) sweeps, spanning runs only.
+- **Axes:** x is α; y is a share of the lattice (N²).
+- **What it shows:** per N, the median largest cluster of exposed and zombie cells, with
+  an interquartile band; the dashed line is the final share of agent cells 1 − α; the
+  dotted line is α = 1 − p_c ≈ 0.407, with p_c = 0.5927 the site-percolation threshold of
+  the square lattice.
+- **Observed:**
+  - the final share of agent cells is 1 − α to three decimals: every confrontation is a
+    bite (rate β) or a kill (rate κ), so kills ≈ α·bites, and a spanning run bites every
+    S cell;
+  - for α ≤ 0.35 the largest cluster holds almost all agent cells;
+  - near α ≈ 0.4 it collapses, and the collapse sharpens with N (at α = 0.44 the median
+    share is 0.24, 0.11 and 0.03 for N = 50, 100 and 250).
+- **Explanation:** the final pattern of agent cells is close to random site percolation
+  with occupation 1 − α, which has a giant cluster only for 1 − α > p_c, i.e.
+  α < 0.407. It is a geometric transition of the final pattern, separate from the
+  spanning threshold 0.5, and the spanning probability does not change there.
+  "Close to" because removed cells are not placed fully independently.
 
 ## 5. Scenarios (presentation demo)
 
 `scripts/demo.jl` runs the scenario configs in `configs/scenarios/` and writes them to
 `results/explore/<date>-<scenario>-seed<seed>/`. Each folder contains `lattice.gif`,
-three stills (`still_first`, `still_middle` and `still_last`), `state_counts.png`
-(S, E, Z and R over time) and `cluster_sizes.csv`.
+`animation.mp4` and `animation.gif` (lattice and state counts in sync, D63), three
+stills (`still_first`, `still_middle` and `still_last`), `state_counts.png` (S, E, Z and
+R over time) and `cluster_sizes.csv`.
+
+**Presentation mode (D65, D66).** `scripts/demo.jl --presentation` runs
+`configs/presentation/N5/` (or `--N 7`) and writes to
+`results/presentation/<date>-<scenario>-N<N>-seed<seed>/`. Every real event is one frame:
+the title names the event, the changed cells are outlined in blue, and the counts are
+drawn up to that event. The MP4 is for PowerPoint (click to pause, scrub bar); speed is
+set by `frames_per_second` (default 8) or `--fps`. The final frame is held for 1 s.
+The seeds come from the same rules as at N = 50 (D15) and turned out to be the same
+seeds. At N = 5 and α = 0.48, p̂ = 0.56 ± 0.02, so the 1 − α behaviour already holds.
+The contained and critical-contained runs are short (3 and 1 events): early extinction
+(D21) is exactly what a contained run at these α looks like.
 
 | Scenario (A2) | Config | α | Outcome |
 |---|---|---|---|
@@ -193,9 +235,12 @@ three stills (`still_first`, `still_middle` and `still_last`), `state_counts.png
    N and µ/β, it is 0.5001 ± 0.0014.
 2. **S1, S2:** no dependence on µ/β (0.25–25) or on N (50–250).
 3. **S3:** the threshold is set by early extinction, p_span = 1 − α. It is not a
-   percolation transition, so it differs from Alemi's static value 0.437.
+   percolation transition. Alemi et al. inspired the model, but its core logic differs
+   (movement through removed cells), so their static-lattice threshold is not a target
+   (D69).
 4. **S4:** outbreak size falls linearly with α. The largest cluster collapses near
-   α ≈ 0.4, which is an open question. Duration is set by β.
+   α ≈ 0.407 = 1 − p_c: the final pattern of agent cells behaves like site percolation
+   with occupation 1 − α (Figure 8, D70). Duration is set by β.
 5. **S5:** N = 250 was feasible, and N ≈ 340–380 would have been the limit. The
    cut-offs never triggered.
 6. **Correctness:** see `REPORT_NOTES.md` §6. That covers the fixtures, fuzz runs,

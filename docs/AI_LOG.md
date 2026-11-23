@@ -186,3 +186,22 @@ cluster collapses between α ≈ 0.35 and 0.45, near Alemi's 0.437, and flagged 
 open question instead of interpreting it.
 Gard: decided D55 (line on α < 1), D56 (finite-size figure and trend), D57 (meaning of k),
 D58 (headline from fine N = 250, results guide, meeting summary).
+
+## 2026-11-23 — Meeting feedback: animation, presentation mode, experiment-language prep
+Claude Code: ran a grilling round on the meeting feedback and the experiment-language
+assignment (Q1–Q23); measured small-lattice behaviour (N = 5–9: p̂ ≈ 1 − α, 90–450 events
+per spanning run) before Gard chose N; built the synchronised lattice + counts animation
+(MP4 for PowerPoint and GIF, `frames_per_second` / `--fps`), presentation mode (one
+frame per event, event named and outlined, `events.csv`), `--N`/`--presentation` in
+scan.jl and demo.jl, the N = 5 and 7 presentation configs, `run.jl --dry-run` with
+`entailed_replications`, and 141 new tests (2682 pass). Found from the existing sweeps
+that a spanning run ends with a share 1 − α of agent cells and proposed site
+percolation (α ≈ 1 − p_c ≈ 0.407) as the explanation of the cluster collapse; wrote
+scripts/cluster_collapse.jl (Figure 8). Reworded the docs so that Alemi et al. are the
+inspiration, not a benchmark; updated EXPERIMENT_LANGUAGE_NOTES (new mode, dry-run,
+semantics, concepts), RESULTS, REPORT_NOTES, README.
+Gard: decided D62 (class diagram as .drawio via claude.ai), D63–D67 (animation, speed,
+presentation mode and scenarios, what the code must cover for the assignment), D68
+(static check dropped: it would be a different model), D69 (Alemi = inspiration, no
+comparison), D70 (accept the percolation explanation and the figure), D71 (finish
+everything 23–24 Nov).
