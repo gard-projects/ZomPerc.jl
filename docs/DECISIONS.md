@@ -635,6 +635,23 @@ Decision: everything before Gard writes the assignment, ideally today or tomorro
 animation, speed, presentation mode and its scenarios, `--dry-run`, the cluster figure,
 then the docs (notes, decisions, report notes, logs), committing after tests pass.
 
+## D72 — Structure of the experiment language (assignment, sections 2.1–2.3)   (2026-11-24, decided by Gard)
+Decisions (grilling round 24 Nov, Q1–Q17): no page limit pressure, more detail allowed
+(Q7). Class diagram: one diagram of experiment concepts (not Julia structs), proposed
+classes with a dashed border and «proposed»; `SingleRun` with a `SnapshotPolicy`
+(EveryInterval τ = explore, EveryEvent = presentation) and `Sweep` under an abstract
+`Experiment`; proposed `Scan`/`SeedRule`, `StatisticalCheck`, `ReferenceComparison`,
+`SizeExperiment`, `AnalysisStep`s; `ParameterPoint` with derived /κ = α·β «instantiates»
+the A5 classes; four or five OCL notes; RunFolder as a concept. Syntax: (c) an abstract
+EBNF mirroring the diagram plus a concrete TOML-subset fragment; proposed modes in one
+grammar, in a block marked not implemented. Meaning: per-mode definition blocks
+(well-formedness, entailment, execution, aggregation); well-formedness group 1 and the
+entailment/execution split backed by A4 Table 4, group 2 = language rules; worked
+examples from fine_N250, critical_span and its presentation version. Claude Code writes
+the reference material (diagram spec, EBNF, formulas) in
+`docs/EXPERIMENT_LANGUAGE_CLAUDE_AI.md`, plus a "revisions to earlier assignments"
+list; Gard writes the prose with claude.ai.
+
 ## D10 — Reference value of α_c   (2026-11-17, decided by Gard)
 Question: spec §9.3 (copied from A4 §3.3) gave α_c = 0.437344654(21).
 Decision: use the paper's value, α_c = 0.43734613(57) (Alemi et al. 2015, §IV and
