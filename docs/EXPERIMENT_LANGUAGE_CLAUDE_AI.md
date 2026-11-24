@@ -484,7 +484,7 @@ decision log and may be left out of the table.
 | What changed | Earlier | Why |
 |---|---|---|
 | Pilot + fine sweep replaced by wide sweep (whole curve vs 1 − α) + fine sweep (α_c), each at N = 100 and 250, fine also at N = 50 (D50) | A3 §1.3, §3.3 | Locating the crossing (the pilot's job) was already done by the early-extinction finding. |
-| Rate ratios varied through β ∈ {0.04, 0.25, 1, 4} at µ = ν = 1 (µ/β = 25, 4, 1, 0.25) (D47) | A3 §3.3 (β ∈ {0.25, 1, 4, 16}, µ = 25) | Only ratios matter; this keeps µ fixed and the cost bounded. |
+| Rate ratios varied through β ∈ {0.04, 0.25, 1, 4} at µ = ν = 1 (µ/β = 25, 4, 1, 0.25) (D47) | A3 §3.3 (four β values "informed by" Alemi's µ/β ≈ 25; µ, ν fixed; values left open) | Only ratios matter; this keeps µ fixed and the cost bounded. |
 | Production N = 250 from the mini-experiment (D49) | A3 §2.3 | Largest tested N whose sweeps fit 192 core-hours. |
 | A coarse α scan before the sweeps chooses the scenario seeds by rules fixed in advance (D7, D15, D27) | A2 §3 | Scenarios shown without cherry-picking. |
 | Correctness experiments added: independent Gillespie reference simulator and a fixed pass rule for statistical checks (D35, D38, D39) | A4 §3.3; spec §9.2 | Tests the scheduler as a whole; ≈ 10 checks at 2 SE would fail by chance too often. |
