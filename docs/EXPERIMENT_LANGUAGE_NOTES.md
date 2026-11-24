@@ -169,6 +169,12 @@ confrontation check as the alternative).
 
 ## Point 4: Experiment concepts (class diagram material)
 
+**Paste-ready material for claude.ai (24 Nov):** `docs/EXPERIMENT_LANGUAGE_CLAUDE_AI.md`:
+Part A revises section 1 of draft v1; Part B is the class-diagram specification;
+Part C the EBNF (abstract, concrete TOML, proposed); Part D the meaning (per-mode
+definition blocks backed by A4 Table 4, worked examples); Part E the revisions to
+earlier assignments. Decided in the 24 Nov grilling round (Q1–Q17, D72).
+
 Concepts that already exist in code, with their attributes:
 
 | Concept | Code | Attributes and relations |

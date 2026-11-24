@@ -181,7 +181,9 @@ context Sweep inv NoSnapshots:
   self.grid.gridPoint.replication.snapshot->isEmpty()
 
 context GridPointSummary inv CutoffsExcluded:
-  self.nTerminated = M - self.nCutoff and self.pHat = self.nSpan / self.nTerminated
+  self.nTerminated = self.gridPoint.replication
+                       ->select(r | r.result.outcome <> Outcome::cutoff)->size()
+  and self.pHat = self.nSpan / self.nTerminated
 
 context ParameterPoint inv DerivedKill:
   self.κ = self.α * self.β
@@ -472,7 +474,7 @@ decision log and may be left out of the table.
 
 | What changed | Earlier | Why |
 |---|---|---|
-| p_span ≈ 1 − α and α_c = 0.5, independent of N and µ/β; containment happens only by early extinction (D21) | A2 §1, A3 §1.1 expected a percolation-type threshold near Alemi et al.'s 0.437 | Zombies move through removed cells, so an outbreak that survives its first confrontations is never walled in. |
+| p_span ≈ 1 − α and α_c = 0.5, independent of N and µ/β; containment happens only by early extinction (D21) | A2 §1, A3 §1.1, §3.3 framed α_c as a percolation-type threshold, with Alemi et al.'s static-lattice value 0.437 as reference | Zombies move through removed cells, so an outbreak that survives its first confrontations is never walled in. |
 | The critical scenario shows the coin flip (same α, opposite outcomes) but not the "large, ragged, holey region"; that picture appears at α = 1 instead, shown as an extra illustration (D28, D29) | A2 §3.3 | At α ≈ 0.5 the outcome is decided in the first few events. |
 | Alemi et al. are the inspiration, not a benchmark; the static-lattice check with µ = 0 is dropped (D9, D68, D69) | A3 §3.3 (validation against Alemi's α_c) | It would need a static mode, a new terminal outcome and a wrapping criterion: a different model. |
 | The collapse of the largest cluster near α ≈ 0.4 is site percolation of the final pattern of agent cells, α ≈ 1 − p_c ≈ 0.407; not a threshold of spanning (D70) | A2 S4 | Found when analysing the sweeps. |
