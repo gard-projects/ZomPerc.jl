@@ -44,7 +44,8 @@ function run_explore(cfg::ExploreConfig, config_path::AbstractString;
                         r.origin; framerate = fps, max_frames,
                         events = presentation ? r.trace : nothing)
         presentation && write_events(dir, r.trace)
-        write_stills(dir, s.frames, s.t, label, r.origin)
+        write_stills(dir, s.frames, s.t, label, r.origin;
+                     report_label = report_label(r))
         plot_state_counts(dir, s, label)
     end
     print_outcome(io, r, dir)
@@ -54,6 +55,10 @@ end
 run_label(r::ReplicationResult) =
     "α = $(r.params.α), β = $(r.params.β), µ = $(r.params.μ), ν = $(r.params.ν), " *
     "N = $(r.params.N), seed = $(r.seed)"
+
+# Short title of the report stills (D74): only what differs between the four panels.
+report_label(r::ReplicationResult) =
+    "α = $(r.params.α), N = $(r.params.N), seed $(r.seed)"
 
 function print_outcome(io::IO, r::ReplicationResult, dir)
     text = r.outcome == :span ? "SPANNING (S = 0)" :

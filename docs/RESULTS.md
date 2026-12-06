@@ -208,7 +208,8 @@ Every figure is written as PDF (for the report) and PNG (for the slides).
 `scripts/demo.jl` runs the scenario configs in `configs/scenarios/` and writes them to
 `results/explore/<date>-<scenario>-seed<seed>/`. Each folder contains `lattice.gif`,
 `animation.mp4` and `animation.gif` (lattice and state counts in sync, D63), three
-stills (`still_first`, `still_middle` and `still_last`), `state_counts.png` (S, E, Z and
+stills (`still_first`, `still_middle` and `still_last`, each also as `still_*_report`
+without legend and footnote for the report's 2×2 grid, D74), `state_counts.png` (S, E, Z and
 R over time) and `cluster_sizes.csv`.
 
 **Presentation mode (D65, D66).** `scripts/demo.jl --presentation` runs

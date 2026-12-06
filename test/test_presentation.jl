@@ -48,7 +48,8 @@ const PRESENTATION_BASE = Dict{String, Any}(
                 @test startswith(dir, joinpath(root, "presentation"))
                 @test endswith(basename(dir), "-pres-N5-seed1")
                 for f in ("animation.mp4", "animation.gif", "lattice.gif", "events.csv",
-                          "state_counts.pdf", "timeseries.csv", "still_last.png")
+                          "state_counts.pdf", "timeseries.csv", "still_last.png",
+                          "still_first_report.pdf", "still_last_report.png")
                     @test isfile(joinpath(dir, f))
                 end
                 @test TOML.parsefile(joinpath(dir, "summary.toml"))["frames_per_second"] == 4

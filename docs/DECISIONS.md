@@ -652,6 +652,39 @@ the reference material (diagram spec, EBNF, formulas) in
 `docs/EXPERIMENT_LANGUAGE_CLAUDE_AI.md`, plus a "revisions to earlier assignments"
 list; Gard writes the prose with claude.ai.
 
+## D73 — Alemi et al. as the base model   (2026-12-05, decided by Gard; logged 2026-12-06)
+Question: how does the report relate the model to Alemi et al. (2015)?
+Decision: the model is the single-occupancy lattice of Alemi et al. §IV combined with the
+augmentations of their §V (E state, zombie motion, Next-Reaction method). The report
+makes every extension explicit and shows how each one affects α_c. Their 0.437 is not a
+target; the deviation of our α_c from it is explained. Replaces D69.
+
+## D74 — Report variant of the lattice stills   (2026-12-06, decided by Gard)
+Question: the report puts four stills in a 2×2 grid at half text width; each still
+repeats the legend and the centring footnote, so about a third of every panel is
+decoration and the lattice is small.
+Decision: `lattice_figure(...; report = true)` draws no legend, no footnote and no axis
+labels (tick labels −c+1/0/N−c stay), on a square 500×520 figure with font size 20 and
+a short title "α = …, N = …, seed …, t = …". `write_stills` writes
+`still_{first,middle,last}_report.{png,pdf}` next to the unchanged
+`still_{first,middle,last}.{png,pdf}`, in explore and presentation mode. The default
+(`report = false`) is unchanged, so GIFs and animations are unchanged. The report caption
+states colours and centring once.
+
+## D75 — Grouped, compact legend for the early-extinction figure   (2026-12-06, decided by Gard)
+Question: the legend of `early_extinction` had 9 entries (one per β and measure) and
+covered the upper-left quarter of the data; unreadable at half text width.
+Options considered: one grouped legend inside the axis at the lower right (planned), below
+the axis, right of the axis, inside at the upper left.
+Decision: one grouped legend below the axis ("Prediction": dashed line "α (Alemi et al.
+Eq. 33)"; "Measure": grey circle "contained", grey triangle "contained within 5
+confrontations"; "β": one coloured marker per β). The lower right turned out not to be
+empty: the "contained within 5 confrontations" triangles for α = 0.7–1.0 lie there and a
+legend at :rb hid all of them. Figure 600×540, font size 16, marker size 9; data,
+colours and markers unchanged. `cluster_collapse` is exported at the same size and font
+size so the two sit side by side with matching heights; its legend stays inside the axis
+at the upper right, where there is no data.
+
 ## D10 — Reference value of α_c   (2026-11-17, decided by Gard)
 Question: spec §9.3 (copied from A4 §3.3) gave α_c = 0.437344654(21).
 Decision: use the paper's value, α_c = 0.43734613(57) (Alemi et al. 2015, §IV and

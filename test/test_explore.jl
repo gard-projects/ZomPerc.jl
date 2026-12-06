@@ -26,7 +26,9 @@
                       "timeseries.csv", "cluster_sizes.csv", "latent_periods.csv",
                       "lattice.gif", "animation.mp4", "animation.gif",
                       "state_counts.png", "state_counts.pdf",
-                      "still_first.png", "still_middle.pdf", "still_last.png")
+                      "still_first.png", "still_middle.pdf", "still_last.png",
+                      "still_first_report.png", "still_middle_report.pdf",
+                      "still_last_report.png", "still_last_report.pdf")
                 @test isfile(joinpath(dir, f))
             end
             @test read(joinpath(dir, "config.toml"), String) == read(path, String)
@@ -51,6 +53,27 @@
             write(path3, read(path2, String) * "category = \"setup\"\n")
             _, dir3 = run_explore(load_config(path3), path3; io = devnull)
             @test startswith(dir3, joinpath(root, "setup"))
+        end
+    end
+
+    @testset "report variant of the lattice stills (D74)" begin
+        frame = zeros(UInt8, 7, 7); frame[4, 4] = 2
+        blocks(fig) = Set(nameof(typeof(b)) for b in fig.content)
+        f = ZomPerc.Observable(frame)
+        full = ZomPerc.lattice_figure(f, ZomPerc.Observable("full"))
+        rep = ZomPerc.lattice_figure(f, ZomPerc.Observable("α = 0.2, N = 7, seed 1, t = 0.0");
+                                     report = true)
+        @test :Legend in blocks(full) && :Label in blocks(full)
+        @test :Legend ∉ blocks(rep) && :Label ∉ blocks(rep)
+        ax = only(b for b in rep.content if nameof(typeof(b)) == :Axis)
+        @test ax.xlabel[] == "" && ax.ylabel[] == ""
+        mktempdir() do dir
+            ZomPerc.write_stills(dir, [frame, frame], [0.0, 1.5], "long label", (4, 4);
+                                 report_label = "short")
+            for name in ("first", "middle", "last"), suffix in ("", "_report"),
+                    ext in ("png", "pdf")
+                @test isfile(joinpath(dir, "still_$(name)$(suffix).$(ext)"))
+            end
         end
     end
 end

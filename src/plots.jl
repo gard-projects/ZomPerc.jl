@@ -20,15 +20,27 @@ function centred(frame::Matrix{UInt8}, origin::NTuple{2, Int})
     return circshift(frame, (c - origin[1], c - origin[2]))
 end
 
-function lattice_figure(f::Observable{Matrix{UInt8}}, title::Observable{String})
+"""
+    lattice_figure(f, title; report = false) -> Figure
+
+The lattice view of the state codes in `f` (D23, D31, D34). The default has legend,
+axis labels and footnote, and is used by the GIFs and animations. `report = true` (D74)
+leaves out legend, axis labels and footnote (the report caption states colours and
+centring once) and draws a square figure with a larger font, for a 2×2 grid of stills
+at half text width.
+"""
+function lattice_figure(f::Observable{Matrix{UInt8}}, title::Observable{String};
+                        report::Bool = false)
     N = size(f[], 1)
     c = N ÷ 2 + 1
     # Ticks show offsets from the initial zombie, which is drawn at the centre (D31).
     ticks = ([1, c, N], string.([1 - c, 0, N - c]))
-    fig = Figure(size = (620, 580), fontsize = 14)
+    fig = report ? Figure(size = (500, 520), fontsize = 20) :
+                   Figure(size = (620, 580), fontsize = 14)
+    labels = report ? (xlabel = "", ylabel = "") :
+        (xlabel = "columns from the initial zombie", ylabel = "rows from the initial zombie")
     ax = Axis(fig[1, 1]; title, aspect = DataAspect(), yreversed = true,
-              xlabel = "columns from the initial zombie", ylabel = "rows from the initial zombie",
-              xticks = ticks, yticks = ticks)
+              labels..., xticks = ticks, yticks = ticks)
     # Row i of the matrix is drawn at height i (row 1 at the top), column j at x = j.
     heatmap!(ax, 1:N, 1:N, @lift(permutedims($f));
              colormap = cgrad(STATE_COLOURS, 4; categorical = true),
@@ -37,6 +49,7 @@ function lattice_figure(f::Observable{Matrix{UInt8}}, title::Observable{String})
         vlines!(ax, 0.5:1:N+0.5; color = colorant"#D9D9D9", linewidth = 0.5)
         hlines!(ax, 0.5:1:N+0.5; color = colorant"#D9D9D9", linewidth = 0.5)
     end
+    report && return fig
     Legend(fig[1, 2],
            [PolyElement(color = c, strokecolor = :grey60, strokewidth = 1)
             for c in STATE_COLOURS], STATE_LABELS; framevisible = false)
@@ -162,23 +175,30 @@ function view_cell(x::NTuple{2, Int}, origin::NTuple{2, Int}, N::Int)
 end
 
 """
-    write_stills(dir, frames, times, label, origin)
+    write_stills(dir, frames, times, label, origin; report_label = label)
 
 The first, middle and last snapshot as `still_first`, `still_middle`, `still_last`
-(PNG and PDF), D22, centred on `origin` (D31).
+(PNG and PDF), D22, centred on `origin` (D31). Each is written a second time as
+`still_<name>_report` with `lattice_figure(...; report = true)` and the short title
+`report_label` (D74).
 """
 function write_stills(dir, frames::Vector{Matrix{UInt8}}, times, label,
-                      origin::NTuple{2, Int})
+                      origin::NTuple{2, Int}; report_label = label)
     picks = (first = 1, middle = cld(length(frames), 2), last = length(frames))
     for (name, k) in pairs(picks)
-        fig = lattice_figure(Observable(centred(frames[k], origin)),
-                             Observable(frame_title(label, times[k])))
+        f = Observable(centred(frames[k], origin))
+        fig = lattice_figure(f, Observable(frame_title(label, times[k])))
+        rfig = lattice_figure(f, Observable(report_title(report_label, times[k]));
+                              report = true)
         for ext in ("png", "pdf")
             save(joinpath(dir, "still_$(name).$(ext)"), fig)
+            save(joinpath(dir, "still_$(name)_report.$(ext)"), rfig)
         end
     end
     return nothing
 end
+
+report_title(label, t) = string(label, ", t = ", round(t; digits = 2))
 
 """
     plot_state_counts(dir, s::Series, label)
@@ -304,21 +324,31 @@ function plot_analysis(out, df::DataFrame, summary::DataFrame, est::DataFrame)
     end
     save_both(joinpath(out, "correlates_vs_alpha"), fig)
     # (5) early extinction: contained, and contained within 5 confrontations, vs α.
-    fig = Figure(size = (720, 470), fontsize = 14)
+    # One grouped legend below the axis (D75): marker shape = measure, colour = β.
+    fig = Figure(size = (600, 540), fontsize = 16)
     ax = Axis(fig[1, 1]; xlabel = "α", ylabel = "fraction of terminated runs",
               limits = (nothing, (-0.02, 1.02)))
-    lines!(ax, αgrid, min.(1, αgrid); linestyle = :dash, color = :grey50,
-           label = "α: extinction probability (Alemi et al. Eq. 33)")
-    for (c, β) in enumerate(sort(unique(summary.beta)))
+    lines!(ax, αgrid, min.(1, αgrid); linestyle = :dash, color = :grey50)
+    βs = sort(unique(summary.beta))
+    for (c, β) in enumerate(βs)
         s = summary[summary.beta .== β, :]
-        scatter!(ax, s.alpha, 1 .- s.p_hat; color = palette[mod1(c, end)], markersize = 7,
-                 label = "contained, β = $β")
+        scatter!(ax, s.alpha, 1 .- s.p_hat; color = palette[mod1(c, end)], markersize = 9)
         scatter!(ax, s.alpha, s.frac_contained_within_5; color = palette[mod1(c, end)],
-                 marker = :utriangle, markersize = 7,
-                 label = "contained within 5 confrontations, β = $β")
+                 marker = :utriangle, markersize = 9)
     end
     xlims!(ax, minimum(summary.alpha) - 0.02, maximum(summary.alpha) + 0.02)
-    axislegend(ax; position = :lt, labelsize = 10)
+    Legend(fig[2, 1],
+        [[LineElement(linestyle = :dash, color = :grey50)],
+         [MarkerElement(marker = :circle, color = :grey50, markersize = 9),
+          MarkerElement(marker = :utriangle, color = :grey50, markersize = 9)],
+         [MarkerElement(marker = :circle, color = palette[mod1(c, end)], markersize = 9)
+          for c in eachindex(βs)]],
+        [["α (Alemi et al. Eq. 33)"],
+         ["contained", "contained within 5 confrontations"],
+         ["$β" for β in βs]],
+        ["Prediction", "Measure", "β"];
+        orientation = :horizontal, titleposition = :top, nbanks = 2,
+        framevisible = false, labelsize = 13, titlesize = 14)
     save_both(joinpath(out, "early_extinction"), fig)
     return nothing
 end

@@ -130,6 +130,9 @@ of what changes you have made during the implementation phase".
 | D68 | Static-lattice check (µ = 0) dropped (replaces D37). | A3 §3.3, D9, D37 | Would need a static mode, a new terminal outcome and a wrapping criterion: a different model. | Gard |
 | D69 | Alemi et al. are the model's inspiration, not a benchmark; no comparison with their α_c. | A3 §3.3, A4 §3.3 | Core logic differs (movement through R, span = S = 0); no purpose requires it. | Gard |
 | D70 | Largest-cluster collapse near α ≈ 0.4 explained as site percolation of the final agent pattern (occupation 1 − α, threshold α ≈ 1 − p_c ≈ 0.407); Figure 8. | A2 S4 (cluster size vs α) | Closes the open question of the 23 Nov meeting with existing data. | Gard |
+| D73 | Alemi et al. §IV single-occupancy lattice + §V augmentations (E state, zombie motion, Next-Reaction method) is the base model; each extension and its effect on α_c made explicit; 0.437 is not a target, the deviation is explained (replaces D69). | A3 §3.3, A4 §3.3 | Gives the report a reference model to state the extensions against. | Gard |
+| D74 | Report variant of the lattice stills (`still_*_report`): no legend, footnote or axis labels, square, larger font, short title; written next to the existing stills. | A3 Table 1, D22 | Four stills in a 2×2 grid at half text width; the caption states colours and centring once. | Gard |
+| D75 | Early-extinction figure: one grouped legend (Prediction / Measure / β) below the axis, 600×540, font 16; `cluster_collapse` exported at the same size. | D46 figure (5) | 9-entry legend covered data and was unreadable at half text width; the lower right holds data, so the legend went below. | Gard |
 
 Also note any difference between the code and the Assignment 5 class diagram or the
 Assignment 4 state diagram (for example an extra agent attribute needed by the
@@ -471,7 +474,8 @@ order matching a rule fixed in advance (D15); the header of each config states r
 skipped seeds and probabilities. Run all with `julia --project=. scripts/demo.jl`
 (40 s from a fresh Julia start, mostly compilation; each simulation < 1 s). Figures:
 `results/explore/<date>-<config name>-seed<seed>/` (D33) with `lattice.gif`,
-`still_*.png/.pdf`, `state_counts.png/.pdf`; pictures centred on the initial zombie
+`still_*.png/.pdf` (plus `still_*_report.png/.pdf` for the report's 2×2 grid, D74),
+`state_counts.png/.pdf`; pictures centred on the initial zombie
 (D31), grid lines between cells (D34).
 
 | Scenario (A2) | α | Seed (skipped) | Rule | p̂(span) at that α | P(rule) | Result |

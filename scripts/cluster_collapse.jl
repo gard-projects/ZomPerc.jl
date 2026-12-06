@@ -40,7 +40,8 @@ select!(table, :N, :alpha, :n_span, :agent_share, :cluster_median, :cluster_q25,
 out = new_run_dir(results_root(), "analysis", "cluster_collapse")
 CSV.write(joinpath(out, "cluster_collapse.csv"), table)
 
-fig = Figure(size = (720, 460), fontsize = 14)
+# Same size and font as early_extinction (D75), so the two sit side by side in the report.
+fig = Figure(size = (600, 540), fontsize = 16)
 ax = Axis(fig[1, 1]; xlabel = "inverse virulence α = κ/β",
           ylabel = "share of the lattice (spanning runs)",
           title = "Largest cluster of exposed and zombie cells",
@@ -55,7 +56,7 @@ for N in sort(collect(keys(SWEEPS)))
     scatterlines!(ax, t.alpha, t.cluster_median; color = N_COLOURS[N], linewidth = 2,
                   markersize = 8, label = "largest cluster, N = $N (median, IQR band)")
 end
-axislegend(ax; position = :rt, framevisible = false, labelsize = 12)
+axislegend(ax; position = :rt, framevisible = false, labelsize = 13)
 for ext in ("png", "pdf")
     save(joinpath(out, "cluster_collapse.$ext"), fig)
 end

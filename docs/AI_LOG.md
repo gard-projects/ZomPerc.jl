@@ -205,3 +205,14 @@ presentation mode and scenarios, what the code must cover for the assignment), D
 (static check dropped: it would be a different model), D69 (Alemi = inspiration, no
 comparison), D70 (accept the percolation explanation and the figure), D71 (finish
 everything 23–24 Nov).
+
+## 2026-12-06 — Report figures: lattice stills and early-extinction legend
+Claude Code: added `lattice_figure(...; report = true)` and the `still_*_report` files
+(explore and presentation), a grouped legend for `early_extinction`, the same export size
+for `cluster_collapse`, and tests (2703 pass).
+Regenerated the demo, the presentation set, the wide N = 250 analysis and the cluster
+figure; seeds and final t are unchanged (1201: t = 55.87; 8401: t = 0.3608 at N = 50
+and at N = 5). Found that D72 was already taken and that the planned :rb legend position
+hid the "within 5 confrontations" triangles for α ≥ 0.7, and asked.
+Gard: decided D73 (Alemi §IV + §V as the base model, replaces D69), D74 (report stills),
+D75 (grouped legend below the axis; cluster_collapse at the same size).
