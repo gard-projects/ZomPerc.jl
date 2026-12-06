@@ -227,3 +227,11 @@ report stills. Regenerated the wide N = 250 analysis, the demo and the presentat
 (same seeds and t; α_c = 0.502 ± 0.005 for β = 1 unchanged). Noted that the p_hat files
 come from `plot_analysis`, not `plot_span_probability`, and that D75 was taken (logged as D76).
 Gard: asked for the comments and README; decided D76.
+
+## 2026-12-06 — Report numbers checked against results/
+Claude Code: checked every number in the report draft against results/; found that
+"no contained run at α < 1 grew beyond 18 bites" (D28) and "time scales roughly as 1/β"
+did not hold, and corrected both in DECISIONS, REPORT_NOTES, RESULTS and
+EXPERIMENT_LANGUAGE_CLAUDE_AI with a dated note. The v1.0-report tag is to be moved to
+this commit.
+Gard: asked for the corrections and the tag move.

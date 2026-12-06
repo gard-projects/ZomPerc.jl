@@ -62,7 +62,7 @@ sweep data and needs no new runs." with, for example:
 termination, so the sweeps show how these depend on α and β without new runs. One
 analysis of the largest cluster compares it across N = 50, 100 and 250."
 (Facts for the report, not needed here: outbreak size falls linearly with α; duration
-scales roughly as 1/β; the largest cluster collapses near α ≈ 0.407 = 1 − p_c, which
+decreases with β, but more slowly than 1/β (corrected 6 Dec after checking against results/; it said "roughly as 1/β"); the largest cluster collapses near α ≈ 0.407 = 1 − p_c, which
 is site percolation of the final pattern of agent cells, D70.)
 
 ### Additions to §1.3 (more detail, as length allows)

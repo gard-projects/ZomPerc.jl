@@ -45,7 +45,9 @@ Containment is *not* decided by the first event alone. At α = 0.5:
 
 So surviving the first event gives P(span) = 1 − α² = 0.75, not 1. With k independent
 zombie lineages the outbreak is contained only if all die out, ≈ α^k (0.1 % for k = 10
-at α = 0.5), which is why no contained run grew beyond 18 bites. The independence of
+at α = 0.5), which is why contained runs stay small: at α ≤ 0.5 none grew beyond about
+45 bites, against 2 499 for a spanning run at N = 50 (corrected 6 Dec after checking against results/;
+the earlier "no contained run grew beyond 18 bites" was wrong). The independence of
 lineages is an approximation on the lattice (neighbouring zombies share susceptible
 neighbours); any remaining deviation of p̂ from 1 − α is measured by the sweeps.
 The percolation threshold 0.43734613(57) of Alemi's static lattice needs µ = 0 (zombies
@@ -644,8 +646,10 @@ Observations for the discussion:
   the spanning threshold. Caveat: R cells are not placed independently ("close to").
 - Correlations (wide N = 250, all terminated runs): max cluster with α −0.74, outbreak
   size with α −0.60, spanning with α −0.60; time to termination with β −0.17 and with α
-  ≈ 0; nothing else correlates with β (|r| < 0.01). Time scales roughly as 1/β
-  (mean t_end at α = 0.5: 2 375, 461, 209, 130 for β = 0.04, 0.25, 1, 4).
+  ≈ 0; nothing else correlates with β (|r| < 0.01). Time decreases with β, but more
+  slowly than 1/β, because µ and ν stay fixed (mean t_end at α = 0.5: 2 375, 461, 209,
+  130 for β = 0.04, 0.25, 1, 4, i.e. 11×, 2.2×, 1×, 0.62× of β = 1 where 1/β would give
+  25×, 4×, 1×, 0.25×) (corrected 6 Dec after checking against results/; it said "roughly as 1/β").
 - Interpolation (A3's method) spreads 0.479–0.515 on the fine N = 250 grid, 3–4× the
   logistic SE (D45).
 

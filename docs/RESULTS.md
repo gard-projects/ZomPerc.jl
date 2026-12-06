@@ -176,8 +176,10 @@ Every figure is written as PDF (for the report) and PNG (for the slides).
     with α).
   - **Largest cluster:** falls from about 57 000 cells at α = 0.05 to about 25 000 at
     0.35, then collapses to about 750 at 0.45 and about 220 at 0.5 (r = −0.74 with α).
-  - **Duration:** scales roughly as 1/β (mean t_end at α = 0.5 is 2 375, 461, 209 and
-    130 for β = 0.04, 0.25, 1 and 4) and barely depends on α. Only duration correlates
+  - **Duration:** decreases with β, but more slowly than 1/β, because µ and ν stay
+    fixed (mean t_end at α = 0.5 is 2 375, 461, 209 and 130 for β = 0.04, 0.25, 1 and 4;
+    1/β would give 25× and not 11× from β = 1 to 0.04) and barely depends on α
+    (corrected 6 Dec after checking against results/; it said "scales roughly as 1/β"). Only duration correlates
     with β (r = −0.17).
 - **Cluster collapse:** explained in Figure 8 (D70).
 

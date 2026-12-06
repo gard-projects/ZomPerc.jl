@@ -276,7 +276,10 @@ D15 had attached to the critical contained run, which cannot occur at α_c).
 Consequences for the spec/report: the report states that the intended "ragged
 cluster" is not produced at the critical threshold, backed by experiment (scan,
 contained runs ≤ 18 bites at α < 1; the α = 1 illustration) and theory (branching
-argument, D21).
+argument, D21). (corrected 6 Dec after checking against results/: the "≤ 18 bites at α < 1" does not hold.
+Contained runs at α ≤ 0.5 reach at most 31 bites in the scan (N = 50) and 20–45 in the
+sweeps; near α = 1 they grow much larger, e.g. 1 112 bites at α = 0.95 in the scan and
+1 287 in wide N = 250. The conclusion stands: at α_c the fate is decided early.)
 
 ## D29 — Criterion of the α = 1 illustration: outbreak size   (2026-11-20, decided by Gard)
 Question: D28 picked the α = 1 illustration as the first contained run whose max
