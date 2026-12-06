@@ -1,3 +1,6 @@
+# Purpose: run all scenario demos (contained, spanning, critical) with one
+# command, for the presentation; --presentation runs the small event-by-event versions.
+#
 # Scenario demo for the presentation (decisions D8, D24, D28): runs the scenario configs
 # of configs/scenarios/ with one command, each as an exploratory run with GIF, stills
 # and state-count plot, and prints a summary table.
@@ -13,6 +16,7 @@
 # say how each seed was chosen and how likely the shown outcome is at that α (D15).
 using ZomPerc, Printf, ArgParse
 
+# Scenario config names and the titles printed for them.
 const SCENARIOS = [
     ("contained", "Scenario 1 — contained (α > α_c)"),
     ("spanning", "Scenario 2 — spanning (α < α_c)"),
@@ -20,6 +24,7 @@ const SCENARIOS = [
     ("critical_contained", "Scenario 3 — critical (α ≈ α_c), seed that is contained"),
     ("critical_branching", "Illustration — α = 1 (β = κ): large outbreak, still contained")]
 
+# Command-line options of the demo.
 function parse_cli()
     s = ArgParseSettings(description = "Scenario demo (D8, D65, D66)")
     @add_arg_table! s begin
@@ -31,6 +36,7 @@ function parse_cli()
     return parse_args(s)
 end
 
+# Runs each scenario config and prints a summary table.
 function main()
     args = parse_cli()
     t0 = time()

@@ -1,3 +1,5 @@
+# Purpose: redo the analysis (estimates and figures) of a finished sweep folder.
+#
 # Re-run the analysis of a finished sweep (decisions D8, D44–D46):
 #
 #   julia --project=. scripts/analyse.jl results/batch/<folder>

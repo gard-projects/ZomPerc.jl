@@ -1,3 +1,6 @@
+# Purpose: the questions "has the outbreak spanned?" and "is it contained?",
+# and the current S, E, Z, R counts.
+#
 # Quantities read off the model state (spec §6, A5 OCL `spanning` / `contained`).
 # Cluster sizes (spec §8, D3) are added in Phase 4.
 

@@ -1,3 +1,7 @@
+# Purpose: decides which event happens next and when. Each agent has one
+# clock; when a neighbour changes a zombie's rate, its clock is rescaled so every run is
+# an exact sample of the continuous-time Markov chain (Next-Reaction method).
+#
 # Next-Reaction scheduling inside Agents.jl's EventQueueABM (decision D1).
 #
 # Every agent owns one clock: `agent.rate` is its current total rate and
@@ -39,6 +43,7 @@ function fire!(agent::Individual, model)
     return nothing
 end
 
+# An exposed agent converts and gets a new clock at its zombie rate.
 function fire_conversion!(model, agent::Individual, t)
     lat = abmproperties(model)
     lat.record_latent && push!(lat.latent, (agent.t_created, t))
@@ -49,6 +54,7 @@ function fire_conversion!(model, agent::Individual, t)
     return nothing
 end
 
+# A zombie's clock rang: choose bite, kill or move by their rates, apply it and update the affected clocks.
 function fire_zombie!(model, zombie::Individual, t)
     p = abmproperties(model).params
     rng = abmrng(model)
@@ -146,10 +152,12 @@ function push_entry!(model, agent::Individual, t_abs::Float64)
     return nothing
 end
 
+# The one event type given to EventQueueABM: every queue entry calls fire!.
 const EVENTS = (AgentEvent(action! = fire!, types = Individual),)
 
 # --- event records (D6) ---------------------------------------------------------------
 
+# Stores an event in the recent-events ring buffer and, if enabled, in the full trace.
 function record_event!(model, rec::EventRecord)
     lat = abmproperties(model)
     lat.n_recorded += 1

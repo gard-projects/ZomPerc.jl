@@ -1,3 +1,6 @@
+# Purpose: entry point of the test suite (Pkg.test()). It loads the packages
+# and includes every test file.
+
 using ZomPerc
 using ZomPerc: cell
 using Agents

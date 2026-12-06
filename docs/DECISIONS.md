@@ -685,6 +685,21 @@ colours and markers unchanged. `cluster_collapse` is exported at the same size a
 size so the two sit side by side with matching heights; its legend stays inside the axis
 at the upper right, where there is no data.
 
+## D76 — Report sizing of the p̂(α) figure; bare report stills   (2026-12-06, decided by Gard)
+Question: at half text width the text of `p_hat_beta<β>` printed at about 4 pt (rule of
+thumb: printed pt ≈ Makie fontsize × 218 / figure width). The report stills of D74 still
+had a title and tick labels, which the report's subcaptions already carry.
+Decision: (1) `p_hat_beta<β>` at 600×520 with font size 23 (≈ 8.5 pt printed), line
+widths 2.5, marker size 11 and whisker width 8. At that size the legend inside the axis
+covered the data points left of α_c, so it moved below the axis as a grouped legend
+("Estimate": 95 % CI, α_c ± SE, logistic fit; "Data and prediction": simulation (±1 SE),
+1 − α (Alemi et al. Eq. 33)), as in the early-extinction figure (D75). The label of the
+dashed line is shortened from "1 − α: early extinction (Alemi et al. Eq. 33)". Data and
+estimates are unchanged (β = 1: α_c = 0.502 ± 0.005). (2) The report stills
+(`lattice_figure(...; report = true)`) show only the lattice in its frame with the cell
+grid lines: no title and no tick labels or tick marks; 500×500. Replaces the short title
+of D74. The default figure (GIFs, animations, `still_<name>`) is unchanged.
+
 ## D10 — Reference value of α_c   (2026-11-17, decided by Gard)
 Question: spec §9.3 (copied from A4 §3.3) gave α_c = 0.437344654(21).
 Decision: use the paper's value, α_c = 0.43734613(57) (Alemi et al. 2015, §IV and

@@ -1,3 +1,7 @@
+# Purpose: the four events (bite, kill, move, conversion) and what each one does to
+# the lattice, the agents and the counters. Every change of the state matrix goes through
+# set_cell!, and every event is checked before and after it is applied.
+#
 # The four events and their effect on the state matrix, the agents and the counters
 # (spec §4 Table 2, A4 Tables 2, 5), with the transition guard and the runtime checks
 # of spec §7 / decision D4. No randomness here: the caller passes the target cell.
@@ -27,6 +31,7 @@ function require_zombie(agent::Individual, event)
         "$event by agent $(agent.id) at $(agent.pos), which is exposed, not a zombie"))
 end
 
+# Throws unless y is a neighbour of the agent and its cell is in state s.
 function require_neighbour_in(model, agent::Individual, y::NTuple{2, Int},
                               s::CellState, event)
     y in neighbours(model, agent.pos) || throw(InvariantViolation(

@@ -1,3 +1,7 @@
+# Purpose: a second, deliberately simple simulator of the same model
+# (Gillespie direct method), written independently of the main engine. It is only used to
+# check that the main engine gives the same statistics.
+#
 # Independent reference simulator (decision D35): a deliberately simple Gillespie
 # direct method for the same model, used only to cross-check the D1 engine.
 #
@@ -7,6 +11,7 @@
 # scanning the whole lattice — no event queue, no rescaling, no out-of-date entries.
 # Slow (O(N²) per event), so only for small N.
 
+# Own cell codes of the reference simulator: S, E, Z, R in one matrix.
 const REF_S, REF_E, REF_Z, REF_R = Int8(0), Int8(1), Int8(2), Int8(3)
 
 """
@@ -23,11 +28,14 @@ function reference_replication(p::Params, seed::Integer; cutoff_events::Int = 10
     N = p.N
     cells = fill(REF_S, N, N)
     cells[rand(rng, 1:N*N)] = REF_Z
+    # The four periodic neighbours of (i, j).
     nbrs(i, j) = ((mod1(i - 1, N), j), (mod1(i + 1, N), j), (i, mod1(j - 1, N)), (i, mod1(j + 1, N)))
+    # Number of neighbours of (i, j) with the given cell code.
     count_nb(i, j, code) = count(y -> cells[y...] == code, nbrs(i, j))
     t, bites, kills, moves, convs = 0.0, 0, 0, 0, 0
     events = Tuple{Int, Int, Symbol}[]           # (i, j, kind)
     cumrate = Float64[]
+    # The result tuple for the current counters.
     result(outcome) = (outcome = outcome, t_end = t, n_bites = bites, n_kills = kills,
                        n_moves = moves, n_conversions = convs)
     while true
@@ -37,6 +45,7 @@ function reference_replication(p::Params, seed::Integer; cutoff_events::Int = 10
         # All possible events and their rates, from scratch (spec §4–§5).
         empty!(events); empty!(cumrate)
         Λ = 0.0
+        # Adds one possible event (if its rate is positive) to the event list.
         add(i, j, kind, rate) = rate > 0 && (Λ += rate; push!(events, (i, j, kind)); push!(cumrate, Λ))
         for j in 1:N, i in 1:N
             if cells[i, j] == REF_E

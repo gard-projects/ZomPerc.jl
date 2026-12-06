@@ -1,6 +1,10 @@
+# Purpose: tests of explore mode: the run folder, the files it contains, and
+# the report variant of the lattice stills.
+
 @testset "explore mode and run folders (spec §11, §13; D18, D22)" begin
     mktempdir() do root
         cfgdir = mkpath(joinpath(root, "cfg"))
+        # Writes an explore config with or without snapshots and diagnostics.
         function explore_config(name; capture, diagnostics = false)
             path = joinpath(cfgdir, "$name.toml")
             write(path, """
@@ -56,20 +60,20 @@
         end
     end
 
-    @testset "report variant of the lattice stills (D74)" begin
+    @testset "report variant of the lattice stills (D74, D76)" begin
         frame = zeros(UInt8, 7, 7); frame[4, 4] = 2
+        # The kinds of layout blocks (Axis, Legend, Label, ...) in a figure.
         blocks(fig) = Set(nameof(typeof(b)) for b in fig.content)
         f = ZomPerc.Observable(frame)
         full = ZomPerc.lattice_figure(f, ZomPerc.Observable("full"))
-        rep = ZomPerc.lattice_figure(f, ZomPerc.Observable("α = 0.2, N = 7, seed 1, t = 0.0");
-                                     report = true)
+        rep = ZomPerc.lattice_figure(f, ZomPerc.Observable("ignored"); report = true)
         @test :Legend in blocks(full) && :Label in blocks(full)
         @test :Legend ∉ blocks(rep) && :Label ∉ blocks(rep)
         ax = only(b for b in rep.content if nameof(typeof(b)) == :Axis)
-        @test ax.xlabel[] == "" && ax.ylabel[] == ""
+        @test ax.xlabel[] == "" && ax.ylabel[] == "" && ax.title[] == ""
+        @test !ax.xticklabelsvisible[] && !ax.yticklabelsvisible[]           # D76
         mktempdir() do dir
-            ZomPerc.write_stills(dir, [frame, frame], [0.0, 1.5], "long label", (4, 4);
-                                 report_label = "short")
+            ZomPerc.write_stills(dir, [frame, frame], [0.0, 1.5], "label", (4, 4))
             for name in ("first", "middle", "last"), suffix in ("", "_report"),
                     ext in ("png", "pdf")
                 @test isfile(joinpath(dir, "still_$(name)$(suffix).$(ext)"))

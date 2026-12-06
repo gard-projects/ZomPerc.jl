@@ -20,3 +20,4 @@ line at the end of each session; Gard corrects the hours.
 | 2026-11-22 | Phase 8 | Review of the production sweeps, finite-size check, results guide | done; D55–D58; α_c = 0.500 ± 0.005, no N or µ/β dependence; docs/RESULTS.md and meeting summary | | Phase 8 completed 22 Nov (planned 4–7 Dec) |
 | 2026-11-23 | After meeting | Animation (MP4/GIF, synced counts), presentation mode, --dry-run, cluster-collapse figure, experiment-language notes | done; D62–D71; 2682 tests pass | 1 hour | Assignment due 27 Nov; code side complete before writing |
 | 2026-12-06 | Report | Report variant of the lattice stills, compact early-extinction legend, matching cluster-collapse size | done; D73–D75; figures regenerated | | |
+| 2026-12-06 | Report | Code comments and README; p̂(α) figure sized for the report, bare report stills | done; D76; figures regenerated | | |

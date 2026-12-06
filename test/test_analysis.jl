@@ -1,3 +1,6 @@
+# Purpose: tests of the α_c estimators on synthetic data with a known answer,
+# and of the analysis output files.
+
 @testset "analysis (Phase 7; D44–D46)" begin
     # Plan acceptance: on synthetic data from a known logistic curve the fit recovers
     # α_c and k within their standard errors (here: within 3 SE, fixed seed).

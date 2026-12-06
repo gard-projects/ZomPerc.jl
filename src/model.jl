@@ -1,3 +1,7 @@
+# Purpose: the model state and the questions asked about it. It defines the
+# lattice (state matrix, counts, event counters), builds the initial model with one zombie,
+# and computes neighbours, event rates and a zombie's behavioural regime.
+#
 # Model state: the lattice, its neighbourhoods, rates and regimes (spec §2–§5, A4
 # Tables 1, 4; A5 Fig. 2; decisions D1, D11, D17).
 
@@ -39,6 +43,7 @@ mutable struct Lattice
     const cluster_queue::Vector{NTuple{2, Int}}
 end
 
+# Number of recent events kept for the error log of a failed run.
 const RECENT_EVENTS = 50
 
 """
@@ -54,10 +59,12 @@ function neighbour_table(N::Int)
             for i in 1:N, j in 1:N]
 end
 
+# The only allowed changes of a cell: S→O (bite), O→R (kill or move away), R→O (move in).
 const LEGAL_CELL_CHANGES = ((Susceptible, Occupied), (Occupied, Removed), (Removed, Occupied))
 
 # --- construction --------------------------------------------------------------------
 
+# Creates the Agents.jl model with the given state matrix and no agents yet.
 function empty_model(params::Params, state::Matrix{CellState}, rng::AbstractRNG,
                      debug_checks::Bool, record_trace::Bool, record_latent::Bool)
     N = params.N

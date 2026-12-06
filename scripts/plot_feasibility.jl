@@ -1,3 +1,6 @@
+# Purpose: redraw the run-time feasibility figure from an existing
+# mini_N result folder, without re-running the measurement.
+#
 # Re-draw the feasibility plot (D54) from an existing mini-experiment folder, without
 # re-running it:
 #

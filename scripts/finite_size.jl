@@ -1,3 +1,6 @@
+# Purpose: checks whether the estimated α_c depends on the lattice size N,
+# by comparing sweeps that differ only in N.
+#
 # Finite-size check (decisions D51, D56):
 #
 #   julia --project=. scripts/finite_size.jl [sweep folder ...]
@@ -8,6 +11,7 @@
 # Output: results/analysis/<date>-finite_size/.
 using ZomPerc, CSV, Printf
 
+# Sweep folders compared when none are given.
 const DEFAULT = ["20261121-fine_N50", "20261121-fine_N100", "20261121-fine_N250"]
 dirs = isempty(ARGS) ? joinpath.(results_root(), "batch", DEFAULT) : ARGS
 for d in dirs

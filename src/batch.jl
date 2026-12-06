@@ -1,6 +1,11 @@
+# Purpose: runs a sweep: many replications over a grid of β and α, in parallel
+# on all threads, one CSV row per finished replication. A sweep can be interrupted and
+# resumed, stops on the first error, and ends with a per-grid-point summary and analysis.
+#
 # Batch sweeps (A2 §2 situation 2, A3 §3.2; decisions D2, D3, D6, D19, D20, D33,
 # D40–D42).
 
+# Column order of replications.csv.
 const REPLICATION_COLUMNS = [:j, :b, :a, :k, :seed, :beta, :alpha, :kappa, :mu, :nu, :N,
                              :outcome, :t_end, :n_bites, :n_kills, :n_moves,
                              :n_conversions, :max_cluster, :wall_seconds]
@@ -22,15 +27,18 @@ function run_one(cfg::SweepConfig, b, a, k)
     end
 end
 
+# An error in one replication, with its seed and last events for errors.log.
 struct ReplicationFailure <: Exception
     err::Exception
     seed::Int
     recent::Vector{EventRecord}
 end
 
+# Text of one CSV value.
 csv_value(x::AbstractFloat) = string(x)              # shortest exact representation
 csv_value(x) = string(x)
 
+# One line of replications.csv for a finished replication.
 function csv_row(cfg::SweepConfig, b, a, k, r::ReplicationResult)
     p = r.params
     vals = (grid_index(cfg, b, a), b, a, k, r.seed, p.β, p.α, p.κ, p.μ, p.ν, p.N,
@@ -112,6 +120,7 @@ function run_sweep(cfg::SweepConfig, config_path::AbstractString;
     finished = Threads.Atomic{Int}(0)
     stop = Threads.Atomic{Bool}(false)
     failure = Ref{Any}(nothing)
+    # Each thread takes the next task until none are left or the sweep is stopped.
     worker() = while !stop[]
         i = Threads.atomic_add!(next, 1)
         i > length(tasks) && break
@@ -169,6 +178,7 @@ function run_sweep(cfg::SweepConfig, config_path::AbstractString;
     return dir
 end
 
+# Prints progress, speed and the estimated time left.
 function report_progress(io, done, total, new, seconds)
     rate = new / max(seconds, 1e-9)
     eta = rate > 0 ? (total - done) / rate : Inf
@@ -178,6 +188,7 @@ function report_progress(io, done, total, new, seconds)
             isfinite(eta) ? string(round(eta / 60; digits = 1), " min") : "?", " left")
 end
 
+# Writes errors.log for a stopped sweep: where it failed, the seed and the last events.
 function write_error_log(dir, cfg, b, a, k, err)
     open(joinpath(dir, "errors.log"), "w") do io
         println(io, "Sweep stopped at ", now(), " (decision D6)")

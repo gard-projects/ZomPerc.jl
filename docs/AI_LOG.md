@@ -216,3 +216,14 @@ and at N = 5). Found that D72 was already taken and that the planned :rb legend 
 hid the "within 5 confrontations" triangles for α ≥ 0.7, and asked.
 Gard: decided D73 (Alemi §IV + §V as the base model, replaces D69), D74 (report stills),
 D75 (grouped legend below the axis; cluster_collapse at the same size).
+
+## 2026-12-06 — Code comments, README, p̂(α) figure for the report
+Claude Code: added a plain-language "Purpose" header to every .jl file and a one-line
+comment to every function, struct and constant without a docstring; rewrote README.md
+(setup and environment, how to run each mode and script, project structure). Resized
+the p̂(α) figures for half text width; the legend inside the axis covered data at the new
+size, so it moved below as a grouped legend. Removed title and tick labels from the
+report stills. Regenerated the wide N = 250 analysis, the demo and the presentation set
+(same seeds and t; α_c = 0.502 ± 0.005 for β = 1 unchanged). Noted that the p_hat files
+come from `plot_analysis`, not `plot_span_probability`, and that D75 was taken (logged as D76).
+Gard: asked for the comments and README; decided D76.

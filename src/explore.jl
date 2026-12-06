@@ -1,3 +1,6 @@
+# Purpose: runs a single exploratory or presentation run and writes everything
+# about it into its run folder: summary, time series, GIF, animation, stills and plots.
+#
 # Exploratory single run (A2 §2 situation 1, A3 §2.1, spec §11; decisions D3, D18, D22)
 # and its presentation-mode variant (D63–D65).
 
@@ -44,22 +47,19 @@ function run_explore(cfg::ExploreConfig, config_path::AbstractString;
                         r.origin; framerate = fps, max_frames,
                         events = presentation ? r.trace : nothing)
         presentation && write_events(dir, r.trace)
-        write_stills(dir, s.frames, s.t, label, r.origin;
-                     report_label = report_label(r))
+        write_stills(dir, s.frames, s.t, label, r.origin)
         plot_state_counts(dir, s, label)
     end
     print_outcome(io, r, dir)
     return r, dir
 end
 
+# Full parameter label used in the titles of GIFs, animations and stills.
 run_label(r::ReplicationResult) =
     "α = $(r.params.α), β = $(r.params.β), µ = $(r.params.μ), ν = $(r.params.ν), " *
     "N = $(r.params.N), seed = $(r.seed)"
 
-# Short title of the report stills (D74): only what differs between the four panels.
-report_label(r::ReplicationResult) =
-    "α = $(r.params.α), N = $(r.params.N), seed $(r.seed)"
-
+# Prints the outcome, time to termination and event counts of the run.
 function print_outcome(io::IO, r::ReplicationResult, dir)
     text = r.outcome == :span ? "SPANNING (S = 0)" :
            r.outcome == :contained ? "CONTAINED (Z = 0 and E = 0)" : "CUT-OFF (undecided)"
@@ -73,6 +73,7 @@ function print_outcome(io::IO, r::ReplicationResult, dir)
     println(io, "  output: ", dir)
 end
 
+# Writes events.csv: one row per real event (presentation mode).
 function write_events(dir, trace::Vector{EventRecord})
     df = DataFrame(event = 1:length(trace), t = [e.t for e in trace],
                    kind = [EVENT_NAMES[e.kind] for e in trace],

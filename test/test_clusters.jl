@@ -1,3 +1,5 @@
+# Purpose: tests of the cluster search on small hand-drawn lattices.
+
 @testset "clusters (spec §8)" begin
     # Small helper: N×N lattice from rows of letters; Z and E are agents (cells O).
     function lattice_from(rows::AbstractString...)

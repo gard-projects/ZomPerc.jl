@@ -1,3 +1,6 @@
+# Purpose: tests that valid configs are read correctly and that every kind
+# of invalid config is rejected with a clear message.
+
 # Valid base configs; `with(base, key => value, ...)` changes fields and
 # `key => nothing` removes one.
 const EXPLORE_BASE = Dict{String, Any}(
@@ -12,6 +15,7 @@ const SWEEP_BASE = Dict{String, Any}(
     "mu" => 25.0, "nu" => 1.0, "N" => 100, "M" => 500, "base_seed" => 12345,
     "cutoff_time" => 1.0e6, "cutoff_events" => 100_000_000)
 
+# A copy of a base config with some fields changed or removed.
 function with(base, changes::Pair...)
     d = deepcopy(base)
     for (k, v) in changes
@@ -30,6 +34,7 @@ function error_message(d)
     end
     return nothing
 end
+# True if the config is rejected with a message containing `fragment`.
 rejects(d, fragment) = (m = error_message(d); m !== nothing && occursin(fragment, m))
 
 @testset "config" begin
@@ -190,6 +195,7 @@ rejects(d, fragment) = (m = error_message(d); m !== nothing && occursin(fragment
                       "`betas` must be a list of numbers")         # ranges only for alphas
         @test rejects(with(S, "alphas" => [0.5, 0.4]), "strictly increasing")
         @test rejects(with(S, "alphas" => [-0.1, 0.4]), "> 0")
+        # A { start, stop, step } range table.
         arange(start, stop, step) = Dict{String, Any}("start" => start, "stop" => stop, "step" => step)
         @test rejects(with(S, "alphas" => arange(0.3, 0.6, 0.0)), "`alphas.step` must be > 0")
         @test rejects(with(S, "alphas" => arange(0.6, 0.3, 0.01)), "`alphas.stop` must be ≥")

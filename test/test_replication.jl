@@ -1,3 +1,6 @@
+# Purpose: tests of whole runs: same seed gives the same run, random small runs
+# with every check switched on, cut-offs, rate scaling and the agents' stored clocks.
+
 @testset "replication" begin
     generous = RunOptions(cutoff_events = 10^7)
 

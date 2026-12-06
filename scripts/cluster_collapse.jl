@@ -1,3 +1,6 @@
+# Purpose: shows how the largest cluster of infected cells collapses
+# near α ≈ 0.4, from the existing sweep results (figure for the report).
+#
 # Collapse of the largest cluster (S4, decision D70):
 #
 #   julia --project=. scripts/cluster_collapse.jl
@@ -10,13 +13,17 @@
 # Output: results/analysis/<date>-cluster_collapse/ (cluster_collapse.csv, PNG + PDF).
 using ZomPerc, CSV, DataFrames, Statistics, CairoMakie, Printf
 
+# Sweep folders used per lattice size N.
 const SWEEPS = Dict(50 => ["20261121-fine_N50"],
                     100 => ["20261121-fine_N100", "20261121-wide_N100"],
                     250 => ["20261121-fine_N250", "20261121-wide_N250"])
+# Site-percolation threshold of the square lattice.
 const P_C = 0.592746                       # site percolation, square lattice (Newman–Ziff)
+# Line colour per lattice size.
 const N_COLOURS = Dict(50 => colorant"#6BAED6", 100 => colorant"#3182BD",
                        250 => colorant"#08519C")    # one hue, light → dark with N
 
+# The spanning runs of all sweeps at lattice size N.
 function load_spanning(N)
     df = reduce(vcat, [CSV.read(joinpath(results_root(), "batch", s, "replications.csv"),
                                 DataFrame; select = [:alpha, :outcome, :n_kills, :max_cluster])

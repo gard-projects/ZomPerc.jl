@@ -1,3 +1,6 @@
+# Purpose: the command-line interface behind run.jl. It parses the arguments
+# (--config, --resume, --fps, --dry-run), loads the config and starts the right mode.
+#
 # Command-line interface behind run.jl (A3 §2.1, D8).
 
 """
@@ -59,6 +62,7 @@ function main(args::AbstractVector{<:AbstractString} = ARGS)
     return dispatch(cfg, parsed["config"]; fps)
 end
 
+# Runs a single explore or presentation run.
 function dispatch(cfg::ExploreConfig, path::AbstractString; fps = nothing)
     run_explore(cfg, path; fps = something(fps, cfg.frames_per_second))
     return 0
@@ -87,6 +91,7 @@ function dry_run(io::IO, cfg)
     return 0
 end
 
+# Runs a sweep; exit code 1 if it stopped on an error.
 function dispatch(cfg::SweepConfig, path::AbstractString; fps = nothing)
     dir = run_sweep(cfg, path)
     return isfile(joinpath(dir, "errors.log")) ? 1 : 0

@@ -1,3 +1,6 @@
+# Purpose: all figures and animations: lattice pictures, GIFs and MP4s, stills,
+# state-count plots and the analysis figures of a sweep.
+#
 # Figures (A3 §2.1, Table 1; decisions D12, D22, D23, D26). Every figure is written as
 # PNG (slides) and PDF (report), except the GIF.
 
@@ -24,10 +27,11 @@ end
     lattice_figure(f, title; report = false) -> Figure
 
 The lattice view of the state codes in `f` (D23, D31, D34). The default has legend,
-axis labels and footnote, and is used by the GIFs and animations. `report = true` (D74)
-leaves out legend, axis labels and footnote (the report caption states colours and
-centring once) and draws a square figure with a larger font, for a 2×2 grid of stills
-at half text width.
+axis labels and footnote, and is used by the GIFs and animations. `report = true` (D74,
+D76) draws only the lattice in its frame, with the cell grid lines: no title, legend,
+axis labels, tick labels or footnote (the report caption and subcaptions carry colours,
+centring, α, seed and t), on a square figure for a 2×2 grid of stills at half text
+width.
 """
 function lattice_figure(f::Observable{Matrix{UInt8}}, title::Observable{String};
                         report::Bool = false)
@@ -35,12 +39,14 @@ function lattice_figure(f::Observable{Matrix{UInt8}}, title::Observable{String};
     c = N ÷ 2 + 1
     # Ticks show offsets from the initial zombie, which is drawn at the centre (D31).
     ticks = ([1, c, N], string.([1 - c, 0, N - c]))
-    fig = report ? Figure(size = (500, 520), fontsize = 20) :
-                   Figure(size = (620, 580), fontsize = 14)
-    labels = report ? (xlabel = "", ylabel = "") :
-        (xlabel = "columns from the initial zombie", ylabel = "rows from the initial zombie")
-    ax = Axis(fig[1, 1]; title, aspect = DataAspect(), yreversed = true,
-              labels..., xticks = ticks, yticks = ticks)
+    fig = report ? Figure(size = (500, 500)) : Figure(size = (620, 580), fontsize = 14)
+    decorations = report ?
+        (title = "", xlabel = "", ylabel = "", xticklabelsvisible = false,
+         yticklabelsvisible = false, xticksvisible = false, yticksvisible = false) :
+        (title, xlabel = "columns from the initial zombie",
+         ylabel = "rows from the initial zombie")
+    ax = Axis(fig[1, 1]; aspect = DataAspect(), yreversed = true,
+              decorations..., xticks = ticks, yticks = ticks)
     # Row i of the matrix is drawn at height i (row 1 at the top), column j at x = j.
     heatmap!(ax, 1:N, 1:N, @lift(permutedims($f));
              colormap = cgrad(STATE_COLOURS, 4; categorical = true),
@@ -58,6 +64,7 @@ function lattice_figure(f::Observable{Matrix{UInt8}}, title::Observable{String};
     return fig
 end
 
+# Title of a lattice frame: run label and simulated time.
 frame_title(label, t) = string(label, "    t = ", round(t; digits = 2))
 
 """
@@ -161,6 +168,7 @@ const EVENT_OUTLINE = colorant"#2166AC"     # blue: distinct from white, reds an
 const EVENT_NAMES = Dict(BiteEvent => "bite", KillEvent => "kill", MoveEvent => "move",
                          ConversionEvent => "conversion")
 
+# Title of a presentation frame: which event it shows and when.
 function event_title(events, k, n)
     k == 1 && return "initial state    t = 0"
     k - 1 > length(events) && return "stopped at the cut-off"
@@ -175,21 +183,19 @@ function view_cell(x::NTuple{2, Int}, origin::NTuple{2, Int}, N::Int)
 end
 
 """
-    write_stills(dir, frames, times, label, origin; report_label = label)
+    write_stills(dir, frames, times, label, origin)
 
 The first, middle and last snapshot as `still_first`, `still_middle`, `still_last`
 (PNG and PDF), D22, centred on `origin` (D31). Each is written a second time as
-`still_<name>_report` with `lattice_figure(...; report = true)` and the short title
-`report_label` (D74).
+`still_<name>_report` with `lattice_figure(...; report = true)` (D74, D76).
 """
 function write_stills(dir, frames::Vector{Matrix{UInt8}}, times, label,
-                      origin::NTuple{2, Int}; report_label = label)
+                      origin::NTuple{2, Int})
     picks = (first = 1, middle = cld(length(frames), 2), last = length(frames))
     for (name, k) in pairs(picks)
         f = Observable(centred(frames[k], origin))
         fig = lattice_figure(f, Observable(frame_title(label, times[k])))
-        rfig = lattice_figure(f, Observable(report_title(report_label, times[k]));
-                              report = true)
+        rfig = lattice_figure(f, Observable(""); report = true)
         for ext in ("png", "pdf")
             save(joinpath(dir, "still_$(name).$(ext)"), fig)
             save(joinpath(dir, "still_$(name)_report.$(ext)"), rfig)
@@ -197,8 +203,6 @@ function write_stills(dir, frames::Vector{Matrix{UInt8}}, times, label,
     end
     return nothing
 end
-
-report_title(label, t) = string(label, ", t = ", round(t; digits = 2))
 
 """
     plot_state_counts(dir, s::Series, label)
@@ -251,6 +255,7 @@ end
 
 beta_tag(β) = replace(string(β), "." => "p")        # 0.25 → "0p25" (D33: no "." in names)
 
+# Saves a figure as PNG (slides) and PDF (report).
 function save_both(path_base, fig)
     for ext in ("png", "pdf")
         save("$(path_base).$(ext)", fig)
@@ -270,26 +275,43 @@ function plot_analysis(out, df::DataFrame, summary::DataFrame, est::DataFrame)
     # (1) p̂(α) per β with the logistic fit, α_c band and 1 − α.
     for r in eachrow(est)
         s = summary[summary.beta .== r.beta, :]
-        fig = Figure(size = (720, 470), fontsize = 14)
+        # Sized for half text width in the report (D76): ≈ 8.5 pt printed text.
+        fig = Figure(size = (600, 520), fontsize = 23)
+        lw = 2.5                                   # line width, scaled with the font
         ax = Axis(fig[1, 1]; xlabel = "inverse virulence α = κ/β",
                   ylabel = "spanning probability p̂(α)", limits = (nothing, (-0.02, 1.02)),
                   title = "β = $(r.beta), µ/β = $(round(r.mu_over_beta; sigdigits = 3)), " *
                           "N = $(first(df.N)), M = $(first(s.n)) per α")
         vspan!(ax, [r.ci_lo], [r.ci_hi]; color = (colorant"#B2182B", 0.15),
                label = "95 % CI of α_c")
-        vlines!(ax, [r.alpha_c]; color = colorant"#B2182B",
+        vlines!(ax, [r.alpha_c]; color = colorant"#B2182B", linewidth = lw,
                 label = "α_c = $(round(r.alpha_c; digits = 3)) ± $(round(r.se; digits = 3))")
         αs = range(minimum(s.alpha), maximum(s.alpha); length = 200)
         lines!(ax, αs, 1 ./ (1 .+ exp.(r.k .* (αs .- r.alpha_c))); color = :black,
-               label = "logistic fit (k = $(round(r.k; digits = 2)))")
+               linewidth = lw, label = "logistic fit (k = $(round(r.k; digits = 2)))")
         lines!(ax, αgrid, max.(0, 1 .- αgrid); linestyle = :dash, color = :grey50,
-               label = "1 − α: early extinction (Alemi et al. Eq. 33)")
-        errorbars!(ax, s.alpha, s.p_hat, s.se; whiskerwidth = 5, color = :grey20)
-        scatter!(ax, s.alpha, s.p_hat; color = :grey20, markersize = 7,
+               linewidth = lw, label = "1 − α: early extinction (Alemi et al. Eq. 33)")
+        errorbars!(ax, s.alpha, s.p_hat, s.se; whiskerwidth = 8, linewidth = lw,
+                   color = :grey20)
+        scatter!(ax, s.alpha, s.p_hat; color = :grey20, markersize = 11,
                  label = "simulation (±1 SE)")
-        hlines!(ax, [0.5]; color = :grey80, linestyle = :dot)
+        hlines!(ax, [0.5]; color = :grey80, linestyle = :dot, linewidth = lw)
         xlims!(ax, minimum(s.alpha) - 0.02, maximum(s.alpha) + 0.02)
-        axislegend(ax; position = :rt, labelsize = 11)
+        # The legend inside the axis hid data at this font size, so it goes below (D76).
+        red = colorant"#B2182B"
+        Legend(fig[2, 1],
+            [[PolyElement(color = (red, 0.15)), LineElement(color = red, linewidth = lw),
+              LineElement(color = :black, linewidth = lw)],
+             [MarkerElement(marker = :circle, color = :grey20, markersize = 11),
+              LineElement(linestyle = :dash, color = :grey50, linewidth = lw)]],
+            [["95 % CI of α_c",
+              "α_c = $(round(r.alpha_c; digits = 3)) ± $(round(r.se; digits = 3))",
+              "logistic fit (k = $(round(r.k; digits = 2)))"],
+             ["simulation (±1 SE)", "1 − α (Alemi et al. Eq. 33)"]],
+            ["Estimate", "Data and prediction"];
+            orientation = :horizontal, titleposition = :top, nbanks = 3,
+            framevisible = false, labelsize = 19, titlesize = 20, colgap = 12,
+            groupgap = 24, padding = (0, 0, 0, 0))
         save_both(joinpath(out, "p_hat_beta$(beta_tag(r.beta))"), fig)
     end
     # (2) α_c and (3) k against µ/β.

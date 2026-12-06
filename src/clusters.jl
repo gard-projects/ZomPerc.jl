@@ -1,3 +1,6 @@
+# Purpose: measures the clusters of exposed and zombie cells (connected groups
+# that contain at least one zombie), used for the largest-cluster statistics.
+#
 # Clusters (spec §8, A2 §1 Definition (Cluster), decision D3).
 #
 # A cluster is a connected component, under von Neumann adjacency with periodic wrap, of

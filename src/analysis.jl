@@ -1,3 +1,7 @@
+# Purpose: turns the raw results of a sweep into answers: estimates of α_c
+# (logistic fit, straight line, interpolation), correlations, the estimator check and the
+# finite-size comparison, written as CSV files and figures.
+#
 # Analysis of a sweep (spec §12; decisions D20, D21, D26, D44–D46).
 
 """

@@ -1,3 +1,5 @@
+# Purpose: tests of the command line behind run.jl: arguments, exit codes and messages.
+
 # main() is the code behind run.jl; it returns the exit code instead of exiting.
 function run_main(args)
     out, err = Pipe(), Pipe()

@@ -1,3 +1,7 @@
+# Purpose: turns a TOML configuration file into a checked, typed configuration
+# (explore, presentation or sweep). Every field is validated here, with an error message
+# that names the field, and the seeds of a sweep are derived here.
+#
 # Configuration files: TOML → validated, typed config (spec §7 Level 1, §10; A3 §2.1,
 # §3.2; decisions D2, D3, D8, D16). Nothing past this file sees a raw Dict.
 
@@ -37,6 +41,7 @@ struct ExploreConfig
     frames_per_second::Int
 end
 
+# True for a presentation-mode run (one snapshot per event).
 is_presentation(cfg::ExploreConfig) = cfg.options.snapshot_every_event
 
 """
@@ -58,6 +63,7 @@ struct SweepConfig
     category::Symbol
 end
 
+# Fields each mode must have (REQUIRED) and may have (OPTIONAL); anything else is rejected.
 const EXPLORE_REQUIRED = ("mode", "beta", "alpha", "mu", "nu", "N", "seed",
                           "snapshot_interval", "capture_snapshots")
 const EXPLORE_OPTIONAL = ("cutoff_time", "cutoff_events", "record_diagnostics",
@@ -117,6 +123,7 @@ function parse_config(d::AbstractDict)
     end
 end
 
+# Builds an ExploreConfig from a validated explore-mode table.
 function parse_explore(d)
     params = Params(get_rate(d, "beta"), get_rate(d, "alpha"), get_rate(d, "mu"),
                     get_rate(d, "nu"), get_N(d))
@@ -136,9 +143,11 @@ function parse_presentation(d)
                          get_fps(d, DEFAULT_FPS.presentation))
 end
 
+# Playback speed from the config, or the mode's default.
 get_fps(d, default) = haskey(d, "frames_per_second") ?
     get_positive_int(d, "frames_per_second") : default
 
+# Builds a SweepConfig and checks every grid point and the seed range before anything runs.
 function parse_sweep(d)
     betas = get_grid(d, "betas")
     alphas = get_grid(d, "alphas")
@@ -159,6 +168,7 @@ function parse_sweep(d)
                        get_category(d, :batch))
 end
 
+# Reads the run options shared by all modes: cut-offs, snapshots, cluster sampling and flags.
 function parse_options(d; N::Int, snapshots::Bool)
     has_time, has_events = haskey(d, "cutoff_time"), haskey(d, "cutoff_events")
     (has_time || has_events) || throw(ConfigError(
@@ -184,6 +194,7 @@ end
 
 # --- field readers: each throws a ConfigError that names the field ---------------
 
+# Rejects a table with a missing required field or an unknown field.
 function check_keys(d, required, optional)
     for k in required
         haskey(d, k) || throw(ConfigError("missing required field `$k`"))
@@ -196,6 +207,7 @@ function check_keys(d, required, optional)
     return nothing
 end
 
+# Reads a required string field.
 function get_string(d, k)
     haskey(d, k) || throw(ConfigError("missing required field `$k`"))
     v = d[k]
@@ -206,12 +218,14 @@ end
 # Bool <: Integer in Julia, so `true` would otherwise pass as the number 1.
 is_number(v) = v isa Real && !(v isa Bool)
 
+# Reads a number field (Bool is not accepted).
 function get_rate(d, k)
     v = d[k]
     is_number(v) || throw(ConfigError("`$k` must be a number, got $(repr(v))"))
     return Float64(v)
 end
 
+# Reads a finite number > 0.
 function get_positive_real(d, k)
     v = get_rate(d, k)
     (isfinite(v) && v > 0) ||
@@ -219,6 +233,7 @@ function get_positive_real(d, k)
     return v
 end
 
+# Reads an integer field (Bool is not accepted).
 function get_int(d, k)
     v = d[k]
     (v isa Integer && !(v isa Bool)) ||
@@ -226,18 +241,21 @@ function get_int(d, k)
     return Int(v)
 end
 
+# Reads an integer ≥ 1.
 function get_positive_int(d, k)
     v = get_int(d, k)
     v >= 1 || throw(ConfigError("`$k` must be an integer ≥ 1, got $v"))
     return v
 end
 
+# Reads the lattice size N (at least 3, so the four neighbours are distinct).
 function get_N(d)
     N = get_int(d, "N")
     N >= 3 || throw(ConfigError("`N` must be an integer ≥ 3, got $N (spec §2)"))
     return N
 end
 
+# Reads a true/false field; without a default the field is required.
 function get_bool(d, k, default = nothing)
     haskey(d, k) || return default === nothing ?
         throw(ConfigError("missing required field `$k`")) : default
@@ -246,6 +264,7 @@ function get_bool(d, k, default = nothing)
     return v
 end
 
+# Reads the optional output category; only "setup" may be given.
 function get_category(d, default::Symbol)
     haskey(d, "category") || return default
     c = get_string(d, "category")
@@ -281,6 +300,7 @@ function get_grid(d, k)
     return values
 end
 
+# Expands a { start, stop, step } table into the list of α values.
 function expand_range(t, k)
     check_keys(t, ("start", "stop", "step"), ())
     start, stop, step = (get_rate(t, f) for f in ("start", "stop", "step"))
@@ -360,6 +380,7 @@ function entailed_replications(cfg::SweepConfig)
     return DataFrame(rows)
 end
 
+# A single run entails exactly one replication.
 function entailed_replications(cfg::ExploreConfig)
     p = cfg.params
     return DataFrame([(j = 0, b = 1, a = 1, k = 1, beta = p.β, alpha = p.α, kappa = p.κ,
@@ -368,6 +389,7 @@ end
 
 # --- human-readable summary (printed by run.jl) -------------------------------------
 
+# Summary of a single-run config, printed by run.jl before it starts.
 function Base.show(io::IO, ::MIME"text/plain", cfg::ExploreConfig)
     p, o = cfg.params, cfg.options
     println(io, is_presentation(cfg) ? "Presentation run" : "Explore run",
@@ -379,6 +401,7 @@ function Base.show(io::IO, ::MIME"text/plain", cfg::ExploreConfig)
     print_options(io, o)
 end
 
+# Summary of a sweep config, printed by run.jl before it starts.
 function Base.show(io::IO, ::MIME"text/plain", cfg::SweepConfig)
     o = cfg.options
     n_runs = n_gridpoints(cfg) * cfg.M
@@ -393,6 +416,7 @@ function Base.show(io::IO, ::MIME"text/plain", cfg::SweepConfig)
     print_options(io, o)
 end
 
+# Prints the cut-offs and flags shared by both summaries.
 function print_options(io, o::RunOptions)
     ct = isfinite(o.cutoff_time) ? string(o.cutoff_time) : "none"
     ce = o.cutoff_events == typemax(Int) ? "none" : string(o.cutoff_events)

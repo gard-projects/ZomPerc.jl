@@ -1,3 +1,6 @@
+# Purpose: tests of the model state: neighbours, rates, regimes and the
+# initial state, using the small object diagrams of Assignment 5 as fixtures.
+
 # A5 fixture parameters: β = 1.0, κ = 0.5 (α = 0.5), µ = 25.0, ν = 1.0, N = 3.
 const FIX = Params(1.0, 0.5, 25.0, 1.0, 3)
 
@@ -7,6 +10,7 @@ function state_from(rows::AbstractString...)
     return permutedims(reduce(hcat, [[letter[c] for c in r] for r in rows]))
 end
 
+# State matrices of the Assignment 5 object diagrams (Figs. 1, 3, 4).
 const FIG1_STATE = state_from("SSS", "SOS", "SSS")
 const FIG3_STATE = state_from("SRS", "SRS", "SSS")
 const FIG4_STATE = state_from("ROO", "OOO", "OOR")
@@ -14,8 +18,10 @@ const FIG4_AGENTS = [((1, 2), Zombie), ((1, 3), Zombie), ((2, 1), Zombie),
                      ((2, 2), Zombie), ((2, 3), Zombie), ((3, 1), Zombie),
                      ((3, 2), Exposed)]
 
+# Models of Figs. 1 and 4.
 fig1() = model_from_state(FIX, FIG1_STATE, [((2, 2), Zombie)])
 fig4() = model_from_state(FIX, FIG4_STATE, FIG4_AGENTS)
+# The agent standing on cell pos.
 agent_at(model, pos) = model[id_in_position(pos, model)]
 
 @testset "model" begin

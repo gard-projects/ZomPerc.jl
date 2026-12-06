@@ -1,3 +1,7 @@
+# Purpose: tests of presentation mode (one frame per event), the
+# animations, --fps and --dry-run.
+
+# A valid presentation config used as the base of the tests.
 const PRESENTATION_BASE = Dict{String, Any}(
     "mode" => "presentation", "beta" => 1.0, "alpha" => 0.3, "mu" => 1.0, "nu" => 1.0,
     "N" => 5, "seed" => 1, "cutoff_events" => 100_000)

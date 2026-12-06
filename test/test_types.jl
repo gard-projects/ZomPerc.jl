@@ -1,3 +1,5 @@
+# Purpose: tests of the basic types: enums, Params validation and the agent type.
+
 @testset "types" begin
     @testset "enums" begin
         @test instances(CellState) == (Susceptible, Removed, Occupied)

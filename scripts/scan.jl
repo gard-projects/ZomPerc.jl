@@ -1,3 +1,6 @@
+# Purpose: a quick scan over α at the demo parameters. It finds roughly where
+# α_c lies and picks the seeds of the scenario configs with rules fixed in advance.
+#
 # Fast α scan at the demo parameters (decision D27).
 #
 #   julia --project=. --threads 8 scripts/scan.jl [--mu 1] [--M 400] [--N 50]
@@ -18,11 +21,16 @@
 using ZomPerc, ArgParse, CSV, DataFrames, Dates, Printf, TOML
 using Base.Threads: @threads, nthreads
 
+# Fixed demo parameters.
 const β, ν, τ = 1.0, 1.0, 0.5                  # demo parameters (D25); N from --N
+# α values of the scan.
 const ALPHAS = [round.(0.05:0.05:0.95; digits = 2); 1.0; 1.2]
+# Run options of the scan: a generous event cut-off only.
 const OPTIONS = RunOptions(cutoff_events = 10^8)
+# Extra seeds tried if no scan run matches a scenario.
 const EXTRA_SEEDS = 5000                       # extra seeds tried if no scan run matches
 
+# Command-line options of the scan.
 function parse_cli()
     s = ArgParseSettings(description = "α scan at the demo parameters (D27)")
     @add_arg_table! s begin
@@ -40,6 +48,7 @@ end
 # Seeds follow the D2 pattern for a single β: seed = j·M + k (j = α index from 0).
 seed_of(j, k, M) = j * M + k
 
+# Runs M replications at one α in parallel.
 function run_batch(N, μ, α, j, M)
     rs = Vector{ReplicationResult}(undef, M)
     @threads for k in 1:M
@@ -48,6 +57,7 @@ function run_batch(N, μ, α, j, M)
     return rs
 end
 
+# Proportion and its standard error.
 p_and_se(n_yes, n) = (p = n_yes / n; (p, sqrt(p * (1 - p) / n)))
 
 # First crossing of p̂ = 0.5 from above, by linear interpolation between grid points.
@@ -76,6 +86,7 @@ function first_matching(rs, ok, N, μ, α, j_extra)
     error("no seed matching the scenario among $(length(rs) + EXTRA_SEEDS) tried at α = $α")
 end
 
+# Writes one scenario config, with the selection rule in its header comment.
 function write_scenario(dir, name, N, α, μ, seed, header; presentation = false)
     open(joinpath(dir, "$name.toml"), "w") do io
         for line in header
@@ -105,6 +116,7 @@ function write_scenario(dir, name, N, α, μ, seed, header; presentation = false
     end
 end
 
+# Scan, estimate α_c, run at the critical α, pick the seeds and write the configs.
 function main()
     args = parse_cli()
     μ, M, N, presentation = args["mu"], args["M"], args["N"], args["presentation"]

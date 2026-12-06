@@ -1,3 +1,7 @@
+# Purpose: runs one replication from start to finish: the event loop, the
+# spanning/contained/cut-off checks, and the recording of snapshots, cluster sizes and
+# frames for plots.
+#
 # One replication: the event loop (D14), terminal checks (spec §6), cut-offs (D20),
 # snapshots and cluster sampling (D3, D18).
 
@@ -37,6 +41,7 @@ struct Series
     cluster_size::Vector{Int}
     frames::Vector{Matrix{UInt8}}
 end
+# An empty time series, filled during the run.
 Series() = Series(Float64[], Int[], Int[], Int[], Int[], Int[], Int[], Float64[], Int[],
                   Matrix{UInt8}[])
 
@@ -72,6 +77,7 @@ struct ReplicationResult
     origin::NTuple{2, Int}              # cell of the initial zombie (D31: picture centre)
 end
 
+# Total number of real events (bites + kills + moves + conversions).
 n_events(r::ReplicationResult) = r.n_bites + r.n_kills + r.n_moves + r.n_conversions
 n_events(lat::Lattice) = lat.n_bites + lat.n_kills + lat.n_moves + lat.n_conversions
 
@@ -160,11 +166,13 @@ function run_model!(model, seed::Integer, options::RunOptions; series::Bool = fa
                              copy(lat.trace), rec.series, copy(lat.latent), origin)
 end
 
+# :span, :contained or :running for the current state.
 terminal_outcome(model) =
     is_spanning(model) ? :span : is_contained(model) ? :contained : :running
 
 # --- recording (D3, D18) ---------------------------------------------------------------
 
+# Bookkeeping of what to record during a run and when (snapshots, cluster samples).
 mutable struct Recorder
     const keep_series::Bool
     const capture::Bool
@@ -176,6 +184,7 @@ mutable struct Recorder
     const series::Series
 end
 
+# Sets up the recorder from the run options.
 function Recorder(keep_series::Bool, capture::Bool, o::RunOptions)
     K = o.cluster_interval
     return Recorder(keep_series, capture, o.snapshot_interval,
@@ -183,6 +192,7 @@ function Recorder(keep_series::Bool, capture::Bool, o::RunOptions)
                     K == typemax(Int) ? typemax(Int) : K, 0, Series())
 end
 
+# Event count of the next cluster sample (never, if K is "infinite").
 next_sample_after(n, K) = K == typemax(Int) ? typemax(Int) : n + K
 
 # Snapshots at k·τ (computed as k·τ, not by repeated addition, so the times are exact
@@ -196,6 +206,7 @@ function take_snapshots!(rec::Recorder, model, t_limit::Float64)
     return nothing
 end
 
+# Records one snapshot: counts, cluster sizes and (if captured) the frame.
 function record_snapshot!(rec::Recorder, model, t::Float64)
     sizes = cluster_sizes(model)
     rec.max_cluster = max(rec.max_cluster, isempty(sizes) ? 0 : first(sizes))
@@ -210,6 +221,7 @@ function record_snapshot!(rec::Recorder, model, t::Float64)
     return nothing
 end
 
+# Measures the clusters only to update the largest cluster seen.
 function sample_clusters!(rec::Recorder, model)
     sizes = cluster_sizes(model)
     rec.max_cluster = max(rec.max_cluster, isempty(sizes) ? 0 : first(sizes))

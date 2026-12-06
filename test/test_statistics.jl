@@ -1,3 +1,6 @@
+# Purpose: light, deterministic versions of the statistical checks and of
+# the pass rule.
+#
 # Light versions of the Phase 5 checks with fixed seeds, so the suite is deterministic
 # (it cannot fail by chance) and fast. The full checks with the D38 pass rule run in
 # scripts/verify.jl.
@@ -30,6 +33,7 @@ end
 end
 
 @testset "pass rule (D38)" begin
+    # A fake check that always returns the given z-value.
     fixed(z) = (s, o) -> CheckResult("synthetic", 0.0, z, 1.0, 1)
     @test apply_pass_rule(fixed(1.5)).verdict == "pass"
     @test apply_pass_rule(fixed(-3.5)).verdict == "FAIL"

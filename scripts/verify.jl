@@ -1,3 +1,6 @@
+# Purpose: runs all statistical correctness checks with a fixed pass rule and
+# writes the evidence table for the report.
+#
 # Statistical verification (Phase 5; spec §9.2; decisions D13, D35, D36, D38).
 #
 #   julia --project=. --threads 8 scripts/verify.jl
@@ -7,6 +10,7 @@
 # to results/setup/<yyyymmdd>-verify/checks.csv (one row per result, re-runs included).
 using ZomPerc, CSV, DataFrames, Printf
 
+# The checks, each with its sample size and its own seed range.
 const CHECKS = [
     # name => run(scale, seed_offset) returning a CheckResult or a vector of them
     "confrontation α = 0.3" => (s, o) -> check_confrontation(0.3, 200s; seed0 = 1_000_000 + o),
@@ -22,6 +26,7 @@ const CHECKS = [
     "reference α = 1.0, µ = 1" => (s, o) -> check_against_reference(Params(1.0, 1.0, 1.0, 2.0, 8), 4000s; seed0 = 9_000_000 + o),
 ]
 
+# Runs every check, prints the verdicts and writes checks.csv.
 function main()
     t0 = time()
     rows = DataFrame(check = String[], attempt = String[], result = String[],

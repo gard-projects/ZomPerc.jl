@@ -1,3 +1,6 @@
+# Purpose: tests of batch sweeps: output, thread-independence, resume after an
+# interruption and stopping on an error.
+
 @testset "batch mode (Phase 6; D2, D6, D40–D42)" begin
     mktempdir() do root
         path = joinpath(root, "tiny.toml")
@@ -41,6 +44,7 @@
             run_sweep(cfg, joinpath(dir2, "config.toml"); io = devnull, resume_dir = dir2)
             df2 = CSV.read(csv2, DataFrame)
             @test nrow(df2) == 48 && allunique(zip(df2.j, df2.k))
+            # The results of a sweep in a fixed order, for comparison.
             key(d) = sort(collect(zip(d.j, d.k, d.outcome, d.t_end, d.n_bites)))
             @test key(df2) == key(df)                                   # same results
 

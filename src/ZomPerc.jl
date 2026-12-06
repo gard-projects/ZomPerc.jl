@@ -1,3 +1,6 @@
+# Purpose: the package module. It loads the dependencies, lists what the package
+# exports and includes the source files in dependency order (types first, analysis last).
+
 module ZomPerc
 
 using Agents, Random, TOML, Dates

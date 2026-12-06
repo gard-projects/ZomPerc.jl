@@ -1,3 +1,7 @@
+# Purpose: the basic building blocks used everywhere else: the cell states S/R/O,
+# the agent modes E/Z, the parameter set, the two error types, the event record and the
+# single agent type `Individual`.
+#
 # Core types of the model (spec §3, A5 Fig. 2, decisions D11, D16).
 
 """
@@ -25,6 +29,7 @@ signals a bug, never a rare model outcome, and stops the run (D6: a sweep is abo
 struct InvariantViolation <: Exception
     msg::String
 end
+# How an InvariantViolation is printed.
 Base.showerror(io::IO, e::InvariantViolation) = print(io, "InvariantViolation: ", e.msg)
 
 """
@@ -36,6 +41,7 @@ Level 1, A3 §3.2 "integrity"). The model refuses to run.
 struct ConfigError <: Exception
     msg::String
 end
+# How a ConfigError is printed.
 Base.showerror(io::IO, e::ConfigError) = print(io, "ConfigError: ", e.msg)
 
 """

@@ -1,3 +1,6 @@
+# Purpose: creates the run folders under results/ and writes the files that make a
+# run reproducible and readable: the config copy, versions, summary and CSV tables.
+#
 # Run folders and files (spec §13, A3 §3.1–3.2, decisions D5, D8, D18, D22).
 
 """
@@ -63,6 +66,7 @@ function summary_dict(r::ReplicationResult)
         "wall_seconds" => r.wall_seconds)
 end
 
+# Writes summary.toml with the run statistics.
 write_summary(dir, r::ReplicationResult) =
     open(io -> TOML.print(io, summary_dict(r); sorted = true),
          joinpath(dir, "summary.toml"), "w")

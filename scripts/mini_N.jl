@@ -1,3 +1,6 @@
+# Purpose: measures how the run time grows with the lattice size N, to choose
+# the largest N whose sweeps still fit the time budget.
+#
 # N mini-experiment (spec §14, decision D48):
 #
 #   julia --project=. --threads 8 scripts/mini_N.jl
@@ -9,13 +12,18 @@
 # Output: results/setup/<date>-mini_N/.
 using ZomPerc, CSV, DataFrames, Printf, Statistics, CairoMakie
 
+# Lattice sizes tried, smallest first.
 const NS = [25, 50, 100, 250, 500, 750, 1000, 1500, 2000, 3000, 4000, 5000]
+# Replications per lattice size.
 const REPS = 50
+# Stop before a size predicted to take longer than this.
 const STOP_SECONDS = 600
 # Replications per β of the planned production sweeps (D50): wide 21 α × 400, fine 11 α × 1000.
 const SWEEPS = ["wide" => 21 * 400, "fine" => 11 * 1000]
+# Parameters of the most expensive sweep setting at lattice size N.
 params_at(N) = Params(0.04, 0.5, 1.0, 1.0, N)
 
+# Measures each N in turn, then writes the table and the two figures.
 function main()
     dir = new_run_dir(results_root(), "setup", "mini_N")
     rows = DataFrame()

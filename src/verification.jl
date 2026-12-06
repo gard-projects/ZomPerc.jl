@@ -1,3 +1,7 @@
+# Purpose: statistical checks that the simulation is correct. Each check
+# compares a measured quantity with an exact prediction (e.g. bite fraction, latent period,
+# random-walk spread) and reports a z-value; scripts/verify.jl runs them all.
+#
 # Statistical checks (spec §9.2, A4 §3.3, A5 §2.2; decisions D13, D35, D36, D38).
 # Each check compares a measured quantity with an exact prediction and returns its
 # z-value, z = (observed − expected)/SE. The pass rule (D38) is applied by
@@ -16,9 +20,11 @@ struct CheckResult
     se::Float64
     n::Int
 end
+# z = (observed − expected)/SE of a check.
 zvalue(c::CheckResult) = c.se > 0 ? (c.observed - c.expected) / c.se :
                          (c.observed == c.expected ? 0.0 : Inf)
 
+# Mean and standard error of the mean.
 mean_se(x) = (m = sum(x) / length(x);
               (m, sqrt(sum(abs2, x .- m) / (length(x) - 1) / length(x))))
 
@@ -31,6 +37,7 @@ function replications(p::Params, n::Int, seed0::Int, options::RunOptions)
     return rs
 end
 
+# Run options of the checks: a generous event cut-off only.
 const VERIFY_OPTIONS = RunOptions(cutoff_events = 10^8)
 
 """

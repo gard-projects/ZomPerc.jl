@@ -1,3 +1,6 @@
+# Purpose: tests of the four events: their effect, the legal and illegal cell
+# changes, and that broken preconditions throw InvariantViolation.
+
 @testset "events" begin
     @testset "set_cell!: legal and illegal changes (Invariant 4, cell form)" begin
         # set_cell! itself only looks at the one cell, so the cell is set up directly.
