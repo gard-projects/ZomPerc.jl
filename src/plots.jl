@@ -346,31 +346,39 @@ function plot_analysis(out, df::DataFrame, summary::DataFrame, est::DataFrame)
     end
     save_both(joinpath(out, "correlates_vs_alpha"), fig)
     # (5) early extinction: contained, and contained within 5 confrontations, vs α.
-    # One grouped legend below the axis (D75): marker shape = measure, colour = β.
-    fig = Figure(size = (600, 540), fontsize = 16)
+    # Grouped legend below the axis (D75): marker shape = measure, colour = β. Same size
+    # and font as p_hat_beta (D76); at this font the groups do not fit in one row, so
+    # Prediction and Measure are stacked on the left and β is a 2×2 block on the right.
+    fig = Figure(size = (600, 520), fontsize = 23)
+    ms, lw = 13, 2.5                               # marker size and line width
     ax = Axis(fig[1, 1]; xlabel = "α", ylabel = "fraction of terminated runs",
               limits = (nothing, (-0.02, 1.02)))
-    lines!(ax, αgrid, min.(1, αgrid); linestyle = :dash, color = :grey50)
+    lines!(ax, αgrid, min.(1, αgrid); linestyle = :dash, color = :grey50, linewidth = lw)
     βs = sort(unique(summary.beta))
     for (c, β) in enumerate(βs)
         s = summary[summary.beta .== β, :]
-        scatter!(ax, s.alpha, 1 .- s.p_hat; color = palette[mod1(c, end)], markersize = 9)
+        scatter!(ax, s.alpha, 1 .- s.p_hat; color = palette[mod1(c, end)], markersize = ms)
         scatter!(ax, s.alpha, s.frac_contained_within_5; color = palette[mod1(c, end)],
-                 marker = :utriangle, markersize = 9)
+                 marker = :utriangle, markersize = ms)
     end
     xlims!(ax, minimum(summary.alpha) - 0.02, maximum(summary.alpha) + 0.02)
-    Legend(fig[2, 1],
-        [[LineElement(linestyle = :dash, color = :grey50)],
-         [MarkerElement(marker = :circle, color = :grey50, markersize = 9),
-          MarkerElement(marker = :utriangle, color = :grey50, markersize = 9)],
-         [MarkerElement(marker = :circle, color = palette[mod1(c, end)], markersize = 9)
-          for c in eachindex(βs)]],
+    legends = fig[2, 1] = GridLayout()
+    style = (framevisible = false, labelsize = 19, titlesize = 20, padding = (0, 0, 0, 0),
+             rowgap = 0, groupgap = 8, tellheight = true, tellwidth = false)
+    Legend(legends[1, 1],
+        [[LineElement(linestyle = :dash, color = :grey50, linewidth = lw)],
+         [MarkerElement(marker = :circle, color = :grey50, markersize = ms),
+          MarkerElement(marker = :utriangle, color = :grey50, markersize = ms)]],
         [["α (Alemi et al. Eq. 33)"],
-         ["contained", "contained within 5 confrontations"],
-         ["$β" for β in βs]],
-        ["Prediction", "Measure", "β"];
-        orientation = :horizontal, titleposition = :top, nbanks = 2,
-        framevisible = false, labelsize = 13, titlesize = 14)
+         ["contained", "contained within 5 confrontations"]],
+        ["Prediction", "Measure"]; titleposition = :top, gridshalign = :left,
+        style...)
+    Legend(legends[1, 2],
+        [MarkerElement(marker = :circle, color = palette[mod1(c, end)], markersize = ms)
+         for c in eachindex(βs)],
+        ["$β" for β in βs], "β"; orientation = :horizontal, nbanks = 2,
+        titleposition = :top, valign = :top, style...)
+    colgap!(legends, 30)
     save_both(joinpath(out, "early_extinction"), fig)
     return nothing
 end

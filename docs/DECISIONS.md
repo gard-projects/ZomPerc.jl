@@ -699,6 +699,11 @@ estimates are unchanged (β = 1: α_c = 0.502 ± 0.005). (2) The report stills
 (`lattice_figure(...; report = true)`) show only the lattice in its frame with the cell
 grid lines: no title and no tick labels or tick marks; 500×500. Replaces the short title
 of D74. The default figure (GIFs, animations, `still_<name>`) is unchanged.
+Addendum (same day): `early_extinction` is re-exported at the same size and font as
+`p_hat_beta` (600×520, font 23, marker size 13, dashed line width 2.5). Its grouped
+legend stays below the axis but no longer fits in one row: "Prediction" and "Measure"
+are stacked on the left, "β" is a 2×2 block on the right, group titles on top. Data,
+colours and markers are unchanged. `cluster_collapse` keeps the D75 size (600×540, font 16).
 
 ## D10 — Reference value of α_c   (2026-11-17, decided by Gard)
 Question: spec §9.3 (copied from A4 §3.3) gave α_c = 0.437344654(21).
